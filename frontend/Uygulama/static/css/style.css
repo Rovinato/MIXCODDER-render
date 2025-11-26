@@ -1,0 +1,1076 @@
+/* Genel ayarlar */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Shared layout variables and base rules (migrated from per-page inline CSS)
+   These ensure all pages using the same theme/layout share consistent sizing
+   and responsive behavior. */
+:root {
+  --sidebar-width: 220px;
+  --topbar-height: 64px;
+  /* Height reserved for the fixed footer. Adjust if footer design changes. */
+  --footer-height: 64px;
+  --bg: #f5f7fa;
+  --accent: #2c3e50;
+}
+
+body { background: var(--bg); }
+
+/* Reusable layout rules (used by pages created from templates) */
+.sidebar { position: fixed; left: 0; top: 0; width: var(--sidebar-width); height: 100vh; background: var(--accent); color: #ecf0f1; padding: 20px; }
+.topbar { position: fixed; left: var(--sidebar-width); right: 0; top: 0; height: var(--topbar-height); background: #fff; border-bottom: 1px solid #eee; display:flex; align-items:center; justify-content:space-between; padding:0 20px; z-index:800 }
+.page { 
+  /* Offset page content from the sidebar and topbar. Ensure enough
+     bottom padding so fixed footer never overlaps the last content. */
+  margin-left: var(--sidebar-width);
+  margin-top: calc(var(--topbar-height) + 20px);
+  padding: 24px;
+  padding-bottom: calc(var(--footer-height) + 24px);
+  position: relative;
+  z-index: 1; /* keep content below fixed UI like topbar/footer */
+}
+
+/* Footer (centralized) --------------------------------------------------
+   A single authoritative footer rule so every page shares the same
+   positioning, sizing and style. Uses variables for sidebar-offset and
+   footer height to stay consistent across responsive breakpoints. */
+footer {
+  position: fixed;
+  bottom: 0;
+  left: var(--sidebar-width);
+  right: 0;
+  background: #fff;
+  border-top: 1px solid #eee;
+  min-height: var(--footer-height);
+  padding: 12px 14px;
+  text-align: center;
+  z-index: 900;
+}
+footer p { color: #7d8899; font-size: 14px; margin: 0; }
+
+/* Utility components often used in the pages */
+.card { background:#fff; border:1px solid #eee; border-radius:8px; padding:16px }
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.product-card {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 16px 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+  font-size: 14px;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+}
+
+.product-card .barcode {
+  font-size: 13px;
+  color: #7d8899;
+  margin-bottom: 6px;
+}
+
+.product-card .product-name {
+  font-weight: 600;
+  color: #2c3e50;
+  margin-bottom: 10px;
+}
+
+.product-card .product-info {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.product-card .label {
+  color: #7d8899;
+}
+
+.product-card .value {
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+@media (max-width: 600px) {
+  .product-card {
+    font-size: 13px;
+    padding: 14px;
+  }
+}
+table { width:100%; border-collapse:collapse }
+table th, table td { padding:8px; border-bottom:1px solid #eee }
+
+/* Active link styles for sidebar */
+.sidebar a.active { background: rgba(255,255,255,0.08); font-weight:600 }
+
+@media (max-width:900px) {
+  :root { --sidebar-width: 64px; }
+  .sidebar { width: var(--sidebar-width); }
+  .topbar { left: var(--sidebar-width); }
+  .page { margin-left: var(--sidebar-width); }
+}
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background-color: #f5f7fa;
+  color: #333;
+}
+
+/* Sidebar */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 220px;
+  height: 100vh;
+  background-color: #2c3e50;
+  color: #ecf0f1;
+  padding: 20px;
+}
+
+.sidebar-header {
+  margin-bottom: 20px;
+}
+
+.sidebar-logo {
+  font-size: 20px;
+  margin-bottom: 5px;
+}
+
+.sidebar-sub {
+  font-size: 12px;
+  color: #bdc3c7;
+}
+
+.sidebar-menu {
+  list-style: none;
+}
+
+.sidebar-menu li {
+  margin-bottom: 12px;
+}
+
+.sidebar-menu a {
+  color: #ecf0f1;
+  text-decoration: none;
+  font-weight: 500;
+  display: block;
+  padding: 8px 12px;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.sidebar-menu a:hover {
+  background-color: #34495e;
+}
+
+/* Topbar */
+/* DÜZELTİLMİŞ TOPBAR STİLİ */
+.topbar {
+  position: fixed;
+  left: 220px;   /* sidebar genişliği kadar */
+  right: 0;
+  top: 0;
+  height: 64px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #ddd;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  z-index: 900;
+}
+
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark img {
+  height: 36px;
+  width: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  background-color: #3498db;
+  border-radius: 50%;
+  margin-left: 4px;
+}
+
+.brand-name {
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.topbar-right a {
+  margin-left: 20px;
+  text-decoration: none;
+  color: #2c3e50;
+  font-weight: 500;
+}
+
+/* Sayfa düzeni */
+.page {
+  margin-left: 220px;
+  padding: 24px 32px;
+  padding-bottom: calc(var(--footer-height) + 24px);
+}
+
+/* Üst satır: Menü kartı + Admin kartı */
+.header-row {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.card {
+  background-color: #ffffff;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.menu-card {
+  flex: 2;
+}
+
+/* Admin card removed (moved to topbar) */
+.admin-card {
+  display: none;
+}
+
+/* Sekmeli Menü */
+.tab-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.tab {
+  padding: 8px 16px;
+  border: 1px solid #ccc;
+  border-radius: 20px;
+  background-color: #f1f1f1;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+
+.tab:hover {
+  background-color: #e0e0e0;
+}
+
+.tab.active {
+  background-color: #2c3e50;
+  color: white;
+  border-color: #2c3e50;
+}
+
+/* Admin paneli */
+.card-title {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar {
+  background-color: #2c3e50;
+  color: white;
+  font-weight: bold;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.admin-actions .btn {
+  display: inline-block;
+  padding: 8px 16px;
+  background-color: #e74c3c;
+  color: white;
+  text-decoration: none;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.admin-actions .btn:hover {
+  background-color: #c0392b;
+}
+
+/* İçerik alanı */
+.content-wrap {
+  margin-top: 24px;
+}
+
+.content-main {
+  background-color: #ffffff;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.big-area {
+  background-color: #fff;
+  border: 1px dashed #ccc;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.icerik-baslik {
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #7d8899;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.stat {
+  background-color: #f9f9f9;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.stat .k {
+  font-size: 14px;
+  color: #7d8899;
+  margin-bottom: 8px;
+}
+
+.stat .v {
+  font-size: 20px;
+  font-weight: bold;
+  color: #2c3e50;
+}
+
+/* Footer */
+footer {
+  position: fixed;
+  bottom: 0;
+  left: var(--sidebar-width); /* align to the main content area */
+  right: 0;
+  background: #fff;
+  border-top: 1px solid #eee;
+  /* use a min-height so the footer has consistent space but can grow if
+     content requires it */
+  min-height: var(--footer-height);
+  padding: 12px 14px;
+  text-align: center;
+  z-index: 900;
+}
+footer p {
+  color: #7d8899;
+  font-size: 14px;
+}
+.admin-dropdown {
+  position: relative;
+  display: inline-block;
+  margin-left: 16px;
+}
+
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-weight: 500;
+  color: #2c3e50;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.admin-btn:focus {
+  outline: 2px solid rgba(52,152,219,0.2);
+}
+
+.admin-btn .avatar {
+  width: 36px;
+  height: 36px;
+  background-color: #2c3e50;
+  color: white;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: bold;
+}
+
+.admin-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  min-width: 180px;
+  z-index: 1000;
+  display: block;
+  transform-origin: top right;
+}
+
+.admin-menu.hidden {
+  display: none;
+}
+
+.menu-item {
+  padding: 10px 14px;
+  font-size: 14px;
+  border-bottom: 1px solid #f0f0f0;
+  color: #333;
+}
+
+.menu-item:last-child {
+  border-bottom: none;
+}
+
+.menu-item a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.menu-item:hover {
+  background-color: #f9f9f9;
+}
+
+/* ---------------------------------------------
+   User profile / Admin dropdown styling
+
+   Purpose:
+   - Provides a small, reusable dropdown anchored to the topbar's right side
+   - Keeps markup minimal: a toggle button with id `adminToggle` and a
+     menu container with id `adminMenu` containing `.menu-item` entries.
+
+   Accessibility & behavior notes (JS handles state):
+   - `adminToggle` should have aria-haspopup and aria-expanded attributes.
+   - `adminMenu` should have role="menu" and aria-hidden toggled.
+   - When open the menu is positioned right-aligned under the toggle.
+
+   Responsive behavior:
+   - On narrow screens the menu remains right aligned and will fit to
+     content; if further changes are needed we can make the menu full-width
+     or move it into a mobile nav — this keeps it simple and predictable.
+--------------------------------------------- */
+
+@media (max-width: 520px) {
+  /* Slightly increase spacing for touch targets on small screens */
+  .admin-btn { padding: 10px 12px; }
+  .admin-menu { min-width: 160px; right: 6px; }
+}
+
+/* Page-specific: fixed layout for pages like istatistik.html */
+.page-fixed .sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+.page-fixed .topbar {
+  position: fixed;
+  left: 220px;
+  right: 0;
+  top: 0;
+  z-index: 900;
+}
+
+.page-fixed .page {
+  margin-top: 80px; /* space for fixed topbar */
+}
+
+.page-fixed footer {
+  position: fixed;
+  bottom: 0;
+  left: 220px;
+  right: 0;
+  z-index: 800;
+}
+
+.page-fixed .content-wrap {
+  /* Reserve space at the bottom equal to the footer height so content
+     is never hidden behind the fixed footer. */
+  padding-bottom: calc(var(--footer-height) + 12px);
+}
+
+/* Small utility spacing helpers used to replace inline styles */
+.mt-10 { margin-top: 10px !important; }
+.mt-16 { margin-top: 16px !important; }
+.mt-18 { margin-top: 18px !important; }
+.p-12 { padding: 12px !important; }
+.p-16 { padding: 16px !important; }
+
+/* Utility classes used on istatistik.html */
+.page-title { margin-bottom: 12px; }
+.stats--spaced { margin-bottom: 20px; }
+.chart-placeholder { height: 260px; display: flex; align-items: center; justify-content: center; color: #999; }
+.spacer-18 { height: 18px; }
+.table-reset { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.status-critical { color: #e67e22; }
+.status-empty { color: #e74c3c; }
+
+/* Small visual for stat card click / active */
+.stat.active { box-shadow: 0 6px 18px rgba(0,0,0,0.06); transform: translateY(-2px); transition: transform 0.15s, box-shadow 0.15s; }
+
+/* Counter number styling (bolder and bigger) */
+.stat .v { font-size: 22px; font-weight: 700; }
+
+/* Stat hover */
+.stat { cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
+.stat:hover { transform: translateY(-4px); box-shadow: 0 8px 18px rgba(0,0,0,0.06); }
+
+/* Filter buttons */
+.btn-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background: #2b3b55;    /* primary */
+  color: #fff !important; /* <a> için de beyaz kalsın */
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;   /* link alt çizgisini kaldır */
+  cursor: pointer;
+  transition: filter .15s ease, background .15s ease, color .15s ease, border-color .15s ease;
+}
+.btn-filter:hover { filter: brightness(1.06); }
+.btn-filter:active { transform: translateY(0.5px); }
+.btn-filter:visited { color: #fff; }  /* <a> tıklandıktan sonra da beyaz */
+
+/* Responsive: collapse topbar padding and stack items on smaller screens */
+@media (max-width: 800px) {
+  .topbar {
+    padding: 0 16px;
+  }
+
+  .topbar-right a {
+    margin-left: 12px;
+    font-size: 14px;
+  }
+
+  .admin-btn .admin-label {
+    display: none; /* hide label on small screens */
+  }
+}
+
+.search-bar {
+  margin-bottom: 20px;
+  text-align: right;
+}
+.search-bar a.btn-filter {
+  background: #ffffff;
+  color: #2b3b55 !important;
+  border-color: #cfd8e3;
+}
+.search-bar a.btn-filter:hover {
+  background: #f3f4f6;
+  border-color: #b6c2d9;
+}
+.search-bar form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.search-bar input[type="text"] {
+  flex: 1;
+  min-width: 260px;
+  height: 44px;
+  padding: 0 12px;
+}
+
+.search-bar input {
+  width: 300px;
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: 0.2s ease;
+}
+
+.search-bar input:focus {
+  outline: none;
+  border-color: #3498db;
+  box-shadow: 0 0 5px rgba(52,152,219,0.3);
+}
+.topbar .admin-btn{
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: .25rem .5rem;
+}
+
+.topbar .admin-label{
+  /* Admin yazısının fontu/boyutu */
+  font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-weight: 600;
+  font-size: .98rem;         /* istersen 1.05rem yapabilirsin */
+  letter-spacing: .2px;
+  color: #334155;            /* slate-700 ton */
+}
+
+.topbar .avatar{
+  width: 36px; height: 36px; border-radius: 999px;
+  display: inline-grid; place-items: center;
+  background: #243949;       /* koyu mavi-gri */
+  color: #fff; font-weight: 700;
+}
+
+/* =========== Admin açılır menü (smooth) =========== */
+.admin-dropdown{ position: relative; }
+
+/* Menü kutusu – temel görünüm (kapalıya yakın başlangıç) */
+.admin-menu{
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  min-width: 220px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow:
+    0 12px 30px rgba(2, 6, 23, .12),
+    0 2px 6px rgba(2, 6, 23, .08);
+  border: 1px solid #e5e7eb;
+  padding: .5rem;
+  transform-origin: top right;
+
+  /* animasyon değişkenleri */
+  transition:
+    opacity .22s ease,
+    transform .22s cubic-bezier(.2,.6,.2,1),
+    visibility .22s ease;
+
+  /* açık/kapalı durumlarını override edebilmek için varsayılan */
+  display: block;
+}
+
+/* Bazı projelerde global .hidden {display:none} olur.
+   Onu bypass etmek için daha spesifik kural ve !important kullandık. */
+.admin-menu.hidden{
+  display: block !important;               /* animasyon çalışsın */
+  opacity: 0;
+  transform: translateY(-6px) scale(.98);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Açık durum: .hidden kaldırılınca otomatik uygulanır */
+.admin-menu:not(.hidden){
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Küçük ok (caret) */
+.admin-menu::before{
+  content:"";
+  position: absolute;
+  top: -6px; right: 14px;
+  width: 12px; height: 12px;
+  background: #fff;
+  border-left: 1px solid #e5e7eb;
+  border-top: 1px solid #e5e7eb;
+  transform: rotate(45deg);
+}
+
+/* Menü satırları */
+.admin-menu .menu-item{
+  font-size: .93rem;
+  color: #0f172a;
+  padding: .6rem .8rem;
+  border-radius: .5rem;
+  transition: background-color .18s ease, color .18s ease;
+}
+.admin-menu .menu-item a{
+  color: inherit; text-decoration: none; display: block;
+}
+.admin-menu .menu-item:hover{
+  background: #f1f5f9; /* slate-100 */
+}
+
+/* Hareketi azalt tercihine saygı */
+@media (prefers-reduced-motion: reduce){
+  .admin-menu, .admin-menu.hidden{
+    transition: none;
+    transform: none;
+  }
+}
+/* ====== Arena form — şık select & input görünümü ====== */
+:root{
+  --mc-primary: #2563eb;   /* marka mavisi */
+  --mc-border:  #e5e7eb;
+  --mc-text:    #0f172a;
+  --mc-muted:   #64748b;
+  --mc-bg:      #ffffff;
+}
+
+.simulation-form{
+  gap: 1.25rem;
+}
+
+.simulation-form .form-group{
+  align-items: stretch;          /* label ve kontrol hizalansın */
+}
+
+.simulation-form label{
+  align-self: center;
+  font-weight: 600;
+  color: #334155;
+}
+
+/* Ortak kontrol tabanı */
+.simulation-form select,
+.simulation-form input[type="number"]{
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+
+  flex: 1 1 auto;
+  height: 46px;
+  padding: 0 42px 0 14px;        /* sağda ok için yer */
+  border: 1px solid var(--mc-border);
+  border-radius: 12px;
+  background: var(--mc-bg);
+  color: var(--mc-text);
+  font: 500 15px/1.35 "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+/* Select ok ikonu (inline SVG) */
+.simulation-form select{
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%2364758b' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 18px 18px;
+  cursor: pointer;
+}
+
+/* Hover & focus halleri */
+.simulation-form select:hover,
+.simulation-form input[type="number"]:hover{
+  border-color: #cbd5e1;
+}
+
+.simulation-form select:focus,
+.simulation-form input[type="number"]:focus{
+  outline: none;
+  border-color: var(--mc-primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .18);
+}
+
+/* Placeholder gibi görünen ilk seçenek için soluk renk */
+.simulation-form select:required:invalid{
+  color: #94a3b8;
+}
+.simulation-form select option[value=""]{
+  color: #94a3b8;
+}
+
+/* Number input spinnerlarını gizle */
+.simulation-form input[type="number"]::-webkit-outer-spin-button,
+.simulation-form input[type="number"]::-webkit-inner-spin-button{
+  -webkit-appearance: none;
+  margin: 0;
+}
+.simulation-form input[type="number"]{
+  -moz-appearance: textfield;
+}
+
+/* Disabled durum */
+.simulation-form select:disabled,
+.simulation-form input[type="number"]:disabled{
+  background-color: #f8fafc;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+/* Buton (Simülasyonu Çalıştır) */
+.simulation-form .btn-filter{
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(45deg, #2563eb, #0ea5e9);
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: .2px;
+  box-shadow: 0 10px 20px rgba(2, 6, 23, .08);
+  transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
+}
+.simulation-form .btn-filter:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px rgba(2, 6, 23, .12);
+  filter: brightness(1.03);
+}
+.simulation-form .btn-filter:active{
+  transform: translateY(0);
+  box-shadow: 0 8px 18px rgba(2, 6, 23, .10);
+}
+
+/* Küçük ekranlarda label üstte, kontrol altta dursun */
+@media (max-width: 640px){
+  .form-group{
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .form-group label{
+    flex-basis: auto;
+  }
+}
+/* === Arena form — canlı tipografi overrides === */
+:root{
+  --mc-text:  #0b1220;   /* daha koyu metin */
+  --mc-muted: #6b7a90;   /* placeholder/ikincil yazı */
+}
+
+/* Label’ları belirginleştir */
+.simulation-form .form-group label{
+  color:#111827;          /* çok koyu gri */
+  font-weight:700;
+}
+
+/* Seçim ve sayı alanı metni daha koyu ve kalın */
+.simulation-form select,
+.simulation-form input[type="number"]{
+  color: var(--mc-text);
+  font-weight:600;        /* 500 -> 600 */
+}
+
+/* Seçeneklerin tamamı koyu; sadece placeholder soluk */
+.simulation-form select option{
+  color:#0b1220;
+}
+.simulation-form select:required:invalid,
+.simulation-form select option[value=""]{
+  color: var(--mc-muted);
+}
+
+/* Focus halinde yazı biraz daha öne çıksın */
+.simulation-form select:focus,
+.simulation-form input[type="number"]:focus{
+  color:#0a0f1a;
+}
+
+/* Kontrast talep eden kullanıcılar için küçük dokunuş */
+@media (prefers-contrast: more){
+  .simulation-form select,
+  .simulation-form input[type="number"]{
+    font-weight:700;
+  }
+}
+/* KÖK KONTEYNER — görünmez boş alan tıklamayı engellemesin */
+#custom-notification-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+
+  /* kritik düzeltmeler */
+  width: 0;
+  height: 0;
+  pointer-events: none;     /* konteyner boş alanı geçirir */
+  z-index: 2000;            /* admin menünün (3000+) altında kalsın */
+
+  overflow: visible;        /* kutu absolute olacağı için dışarı taşıyabilir */
+}
+
+/* BİLDİRİM KUTUSU */
+.notification-box {
+  position: absolute;       /* konteyner layout kaplamasın */
+  top: 0;
+  right: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 320px;
+  max-width: 380px;
+  padding: 14px 18px;
+  background-color: #fff;
+  border: 1px solid #e5e7eb;
+  border-left: 5px solid #2e6eea;
+  border-radius: 8px;
+  box-shadow:
+    0 10px 25px rgba(0, 0, 0, 0.1),
+    0 4px 10px rgba(0, 0, 0, 0.05);
+  font-family: 'Poppins', sans-serif;
+
+  /* animasyon & başlangıç durumu */
+  transform: translateX(110%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;           /* gizliyken tıklama almasın */
+  transition: transform 0.4s cubic-bezier(.2,.8,.2,1),
+              opacity 0.3s ease,
+              visibility 0s linear 0.4s;
+  will-change: transform, opacity;
+}
+
+.notification-box.show {
+  transform: translateX(0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;           /* sadece görünürken tıklanabilir */
+  transition: transform 0.4s cubic-bezier(.2,.8,.2,1),
+              opacity 0.3s ease,
+              visibility 0s;
+}
+
+/* içerik */
+.notification-icon { flex-shrink: 0; color: #2e6eea; }
+.notification-content {
+  flex-grow: 1;
+  font-size: 14px;
+  color: #333;
+  line-height: 1.5;
+}
+.notification-close-btn {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #888;
+  padding: 4px;
+  border-radius: 50%;
+  transition: background-color 0.2s, color 0.2s;
+}
+.notification-close-btn:hover {
+  background-color: #f1f5f9;
+  color: #333;
+}
+
+/* mobilde genişliği daralt */
+@media (max-width: 520px){
+  .notification-box{
+    min-width: 260px;
+    max-width: 86vw;
+  }
+}
+.topbar .notif-dropdown{ position: relative; margin-right: 8px; }
+
+.notif-btn{
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px;
+  border: 1px solid #e5e7eb; border-radius: 10px;
+  background: #fff; color: #334155;
+  cursor: pointer;
+  transition: box-shadow .18s ease, transform .12s ease, border-color .18s ease;
+}
+.notif-btn:hover{ box-shadow: 0 4px 14px rgba(2,6,23,.08); }
+.notif-btn:active{ transform: translateY(1px); }
+.notif-btn:focus{ outline: 2px solid rgba(37,99,235,.18); outline-offset: 2px; }
+
+.notif-badge{
+  position: absolute; top: -4px; right: -4px;
+  min-width: 18px; height: 18px; padding: 0 4px;
+  background: #ef4444; color:#fff; border-radius: 999px;
+  font-size: 11px; font-weight: 800; display: grid; place-items: center;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+/* Panel */
+.notif-menu{
+  position: absolute; right: 0; top: calc(100% + 10px);
+  width: 340px; max-height: 380px; overflow:auto;
+  background:#fff; border:1px solid #e5e7eb; border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(2,6,23,.12), 0 2px 6px rgba(2,6,23,.08);
+  transform-origin: top right;
+  transition: opacity .22s ease, transform .22s cubic-bezier(.2,.6,.2,1), visibility .22s ease;
+  z-index: 1002; /* admin menü (1000-1001) üstü */
+  display: block;
+}
+.notif-menu.hidden{
+  display: block !important;
+  opacity: 0; transform: translateY(-6px) scale(.98);
+  visibility: hidden; pointer-events: none;
+}
+.notif-menu:not(.hidden){
+  opacity:1; transform: translateY(0) scale(1);
+  visibility: visible; pointer-events: auto;
+}
+
+.notif-head{
+  position: sticky; top: 0; z-index: 1;
+  display:flex; align-items:center; justify-content: space-between;
+  padding: 10px 12px; background:#fff; border-bottom:1px solid #f1f5f9;
+  font-weight: 700; color: #0f172a;
+}
+.notif-refresh{
+  border:0; background:#f1f5f9; color:#0f172a; border-radius:8px; width:30px; height:28px; cursor: pointer;
+}
+.notif-refresh:hover{ filter: brightness(1.05); }
+
+.notif-list{ padding: 8px; display: grid; gap: 8px; }
+.notif-item{
+  display:grid; grid-template-columns: 28px 1fr; gap:10px;
+  padding:10px 10px; border:1px solid #e5e7eb; border-radius: 10px; background:#fff;
+}
+.notif-item .i{
+  display:grid; place-items:center; color:#2e6eea;
+}
+.notif-item .t{
+  display:flex; flex-direction: column; gap:6px;
+}
+.notif-item .msg{
+  color:#0f172a; font-size:.92rem; line-height:1.35;
+}
+.notif-item .meta{
+  display:flex; align-items:center; gap:8px; color:#64748b; font-size:.8rem;
+}
+
+/* rozetler (senin mevcut sınıflarınla uyumlu) */
+.badge-giris{ background:#ecfdf5; color:#10b981; border:1px solid #bbf7d0; padding:3px 8px; border-radius:999px; font-weight:700; font-size:.74rem; }
+.badge-cikis{ background:#fef2f2; color:#ef4444; border:1px solid #fecaca; padding:3px 8px; border-radius:999px; font-weight:700; font-size:.74rem; }
+
+.notif-empty{
+  padding: 16px; text-align:center; color:#94a3b8; font-size:.92rem;
+}
+
+/* küçük ekran */
+@media (max-width: 520px){
+  .notif-menu{ width: 92vw; right: -10px; }
+}
+.notif-item.unread .msg{ font-weight:700; }
+.badge-unread{
+  display:inline-block;padding:2px 8px;border-radius:999px;
+  background:#fee2e2;color:#b91c1c;font-weight:700;font-size:.7rem;
+  border:1px solid #fecaca;margin-right:6px;
+}

@@ -1,0 +1,17 @@
+<div 
+  id="custom-notification-container" 
+  role="alert" 
+  aria-live="polite"
+  {% if initial_notification_message %}
+    data-initial-message="{{ initial_notification_message }}"
+  {% endif %}
+>
+  <div id="custom-notification" class="notification-box">
+    <div class="notification-icon">
+        </div>
+    <div id="notification-content" class="notification-content">
+        </div>
+    <button id="notification-close-btn" class="notification-close-btn" aria-label="Bildirimi kapat">
+        </button>
+  </div>
+</div>

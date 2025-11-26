@@ -1,0 +1,104 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hakkımızda - MIXCODDER</title>
+  <script src="{% static 'js/script.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="{% static 'favicon.ico' %}" /> 
+  <style>
+     .topbar-right{display:flex;align-items:center;gap:1px}
+    .topbar-right .notif-dropdown{margin-left:15px}
+  </style>
+</head>
+<body>
+  <nav class="sidebar" aria-label="Ana Menü">
+    <div class="sidebar-header">
+      <h2 class="sidebar-logo">Stok Yönetimi</h2>
+      <small class="sidebar-sub">MIXCODDER</small>
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="{% url 'ana_sayfa' %}" class="item">Dashboard</a></li>
+      <li><a href="{% url 'istatistik' %}" class="item">İstatistik</a></li>
+      <li><a href="{% url 'stok_hareketleri' %}" class="item">Stok Hareketi</a></li>
+      <li><a href="{% url 'urunler' %}" class="item">Ürünler</a></li>
+      <li><a href="{% url 'arena' %}" class="item">Arena</a></li>
+    </ul>
+  </nav>
+
+ <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark">
+        <img src="{% static 'MIXCODDER.jpg' %}" alt="logo">
+        <span class="brand-dot"></span>
+      </div>
+      <span class="brand-name">MIXCODDER</span>
+    </div>
+
+    <!-- TEK .topbar-right satırı -->
+    <nav class="topbar-right">
+      <a href="{% url 'hakkimizda' %}">Hakkımızda</a>
+      <a href="{% url 'destek' %}">Destek</a>
+
+      <!-- 🔔 Bildirim Zili (Destek'in sağı) -->
+      <div class="notif-dropdown">
+        <button id="notifToggle" class="notif-btn" aria-haspopup="true" aria-expanded="false" aria-controls="notifMenu" title="Bildirimler">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .53-.21 1.04-.59 1.41L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9"
+                  stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="notifBadge" class="notif-badge" hidden>3</span>
+        </button>
+
+        <div id="notifMenu" class="notif-menu hidden" role="menu" aria-hidden="true">
+          <div class="notif-head">
+            <span>Bildirimler</span>
+            <button id="notifRefresh" class="notif-refresh" title="Yenile" aria-label="Yenile">⟳</button>
+          </div>
+          <div id="notifList" class="notif-list" role="list"></div>
+          <div id="notifEmpty" class="notif-empty">Kayıt bulunamadı</div>
+        </div>
+      </div>
+      <!-- /notif -->
+
+      <!-- 👤 Admin Dropdown (zilin sağı) -->
+      <div class="admin-dropdown">
+        <button id="adminToggle" class="admin-btn" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar">A</span>
+          <span class="admin-label">Admin</span>
+        </button>
+        <div id="adminMenu" class="admin-menu hidden" role="menu" aria-hidden="true">
+          <div class="menu-item" role="menuitem">{{ request.session.username }}</div>
+          <div class="menu-item" role="menuitem"><a href="{% url 'giris' %}">Kullanıcı Değiştir</a></div>
+          <div class="menu-item" role="menuitem">
+            <a id="logout" data-logout="true" href="{% url 'cikis' %}">Çıkış Yap</a>
+          </div>
+        </div>
+      </div>
+      <!-- /admin -->
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Hakkımızda</h1>
+    <p>Bu sayfa MIXCODDER ekibi ve projenin amacı hakkında bilgi içerir. Burada şirket geçmişi, misyon ve iletişim bilgileri yer alır.</p>
+
+    <div class="card mt-18 p-16">
+      <h3>Biz Kimiz?</h3>
+      <p>MIXCODDER, küçük işletmeler için kullanıcı dostu stok ve depo yönetimi çözümlerini sunar.</p>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; MIXCODDER | Tüm Hakları Saklıdır</p>
+  </footer>
+
+{% include 'chatbot.html' %}
+
+
+  
+</body>
+</html>

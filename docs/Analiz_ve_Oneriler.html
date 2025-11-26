@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MIXCODDER Proje Analizi ve Öneriler</title>
+  <style>
+    :root { color-scheme: light dark; }
+    html, body { margin:0; padding:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; line-height: 1.55; }
+    main { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+    h1, h2, h3 { line-height: 1.25; }
+    h1 { font-size: 1.9rem; margin: 0 0 1rem; }
+    h2 { font-size: 1.35rem; margin: 2rem 0 0.75rem; }
+    h3 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    pre { background: rgba(127,127,127,.08); padding: 12px 14px; border-radius: 8px; overflow:auto; }
+    .kicker { color: #888; font-size: .95rem; margin-bottom: .35rem; }
+    ul { padding-left: 1.2rem; }
+    li { margin: .35rem 0; }
+    .muted { color:#777; font-size:.95rem; }
+    .box { border: 1px solid rgba(127,127,127,.25); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+    @media print { main { margin: 0; } a { text-decoration: none; color: inherit; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="kicker">MIXCODDER</div>
+    <h1>Proje Analizi ve Öneriler</h1>
+
+    <h2>Findings (Tespitler)</h2>
+    <ul>
+      <li><strong>[.NET hedef sürüm uyumsuzluğu]</strong> <code>backend/MixcodderAPI/MixcodderAPI.csproj</code> <em>net10.0</em> hedefliyor; paketler 9.x ve bir RC. <code>backend/MIXCODDER.sln</code> VS 17.5.x gösteriyor; .NET 10 SDK ile uyumsuz olabilir. Restore/build hatası riski.</li>
+      <li><strong>[Sert kodlanmış JWT yedek anahtar]</strong> <code>backend/MixcodderAPI/Program.cs</code> (~57) fallback gizli anahtar kullanıyor. Prod’da güvenlik riski.</li>
+      <li><strong>[Django Channels yapılandırması minimal]</strong> <code>CHANNEL_LAYERS</code> tanımlı değil. Basit tüketici çalışsa da grup/uzantılarda sorun doğabilir.</li>
+      <li><strong>[Gelecek tarihlere sabitlenmiş Python bağımlılıkları]</strong> <code>frontend/requirements.txt</code> içindeki 2025 tarihli pin’ler (örn. Django 5.2.7) ortamda bulunmayabilir; <code>pip install</code> kırılabilir.</li>
+      <li><strong>[Sanal ortam repoda]</strong> <code>frontend/Sanal/</code> versiyonda. Repo şişmesi ve ortam/kod ayrımının bozulması.</li>
+      <li><strong>[Veritabanı dosyaları repoda]</strong> <code>backend/MixcodderAPI/MixcodderAPI.db</code>, <code>frontend/db.sqlite3</code>. Demo için olabilir; üretimde önerilmez.</li>
+    </ul>
+
+    <h2>Neden Sorun?</h2>
+    <ul>
+      <li><strong>[.NET uyumsuzluk]</strong> SDK/TFM/paket hizasızlığı restore/build hatalarına yol açar.</li>
+      <li><strong>[JWT güvenliği]</strong> Varsayılan anahtar sızarsa token güvenliği çöker.</li>
+      <li><strong>[Channels katmanı]</strong> Katman yoksa grup yayınları ve bazı uzantılar çalışmayabilir.</li>
+      <li><strong>[Python pinleri]</strong> Var olmayan sürümlere pin kurulumları kırar.</li>
+      <li><strong>[Repo hijyeni]</strong> Venv ve DB’lerin VCS’de tutulması state drift ve şişmeye neden olur.</li>
+    </ul>
+
+    <h2>Önerilen Düzeltmeler</h2>
+    <ul>
+      <li><strong>[Backend TFM/paketleri hizalama]</strong> Seçenek A: <code>TargetFramework</code> → <code>net9.0</code>. Seçenek B: .NET 10 SDK + paketleri .NET 10 uyumlu sürümlere yükselt.</li>
+      <li><strong>[JWT fallback’ı kaldır]</strong> Anahtarı sadece <code>appsettings(.Development).json</code> veya ortam değişkeninden (<code>Jwt:Key</code>) al.</li>
+      <li><strong>[Channels için bellek içi katman (dev)]</strong>
+        <pre><code>CHANNEL_LAYERS = {
+  "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+}
+</code></pre>
+      </li>
+      <li><strong>[Python bağımlılıklarını rasyonelleştir]</strong> Aralıklar: <code>Django&gt;=5.0,&lt;5.3</code>, <code>channels&gt;=4.0,&lt;4.4</code>, <code>pandas&gt;=2.2,&lt;2.4</code>.</li>
+      <li><strong>[Repo temizliği]</strong> <code>.gitignore</code> içine <code>frontend/Sanal/</code> ve opsiyonel <code>*.sqlite3</code> ekleyin; mevcutları versiyondan kaldırmayı değerlendirin.</li>
+    </ul>
+
+    <h2>Orta Vadeli İyileştirmeler</h2>
+    <ul>
+      <li><strong>[Gözlemlenebilirlik]</strong> Serilog, health checks, (opsiyonel) OpenTelemetry.</li>
+      <li><strong>[Doğrulama/Hata yönetimi]</strong> Global exception handling + problem details; model doğrulama.</li>
+      <li><strong>[Kimlik doğrulama akışı]</strong> Refresh token, kısıtlı CORS, güvenli token saklama.</li>
+      <li><strong>[CI/CD]</strong> GitHub Actions ile backend ve frontend build/test.</li>
+      <li><strong>[Seed/Ortama göre davranış]</strong> Seed işlemi yalnızca Development’ta.</li>
+    </ul>
+
+    <h2>Özellik Geliştirmeleri</h2>
+    <ul>
+      <li><strong>[API sürümleme ve sözleşme]</strong> Versiyonlu endpoint’ler; NSwag’dan tip güvenli client.</li>
+      <li><strong>[Channels gelişmiş kullanım]</strong> Grup/oda yayınları, presence; prod’da Redis layer.</li>
+      <li><strong>[Rol ve Yetkilendirme]</strong> Policy-based auth; claim tabanlı UI görünürlüğü.</li>
+      <li><strong>[Veri katmanı iyileştirmeleri]</strong> Soft delete, optimistic concurrency, audit alanları.</li>
+      <li><strong>[Ön uç deneyimi]</strong> Modern UI bileşenleri, bildirimler, form doğrulama.</li>
+    </ul>
+
+    <h2>Doğrulama Adımları</h2>
+    <div class="box">
+      <p><strong>.NET (backend/)</strong></p>
+      <pre><code>dotnet --info
+dotnet restore &amp;&amp; dotnet build -c Debug
+</code></pre>
+      <p><strong>Django (frontend/)</strong></p>
+      <pre><code>python -m venv Sanal
+./Sanal/Scripts/python.exe -m pip install --upgrade pip
+./Sanal/Scripts/python.exe -m pip install -r requirements.txt
+./Sanal/Scripts/python.exe manage.py check
+</code></pre>
+    </div>
+
+    <p class="muted">Bu sayfayı PDF’e dönüştürmek için: Tarayıcıda Aç → Yazdır (Ctrl/Cmd+P) → Hedef: PDF olarak kaydet → Kaydet.</p>
+  </main>
+</body>
+</html>

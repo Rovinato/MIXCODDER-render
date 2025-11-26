@@ -1,0 +1,194 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stok Hareketleri - MIXCODDER</title>
+  <script src="{% static 'js/script.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="{% static 'favicon.ico' %}" /> 
+
+  <style>
+    /* Rozet stilleri */
+    .status-cikis{
+      display:inline-block; padding:4px 10px; border-radius:999px; font-weight:600; font-size:.8rem;
+      background:#fef2f2; color:#ef4444; border:1px solid #fecaca;
+    }
+    .status-giris{
+      display:inline-block; padding:4px 10px; border-radius:999px; font-weight:600; font-size:.8rem;
+      background:#ecfdf5; color:#10b981; border:1px solid #bbf7d0;
+    }
+
+    /* Tablo hizalama + oranlar */
+    .card table{ width:100%; border-collapse:collapse; table-layout:fixed; }
+    .card table th, .card table td{ text-align:left !important; padding:14px 18px; }
+    .card table th{ white-space:nowrap; }
+
+   .card table th:nth-child(3),
+   .card table td:nth-child(3){
+  text-align: center !important;
+  font-variant-numeric: tabular-nums; /* sayı hizası düzgün kalsın */
+}
+
+    /* 4. sütun (Hareket Tipi) solda kalsın */
+    .card table th:nth-child(4),
+    .card table td:nth-child(4){
+      text-align:left !important;
+    }
+
+    /* Satır ayırıcıları yumuşat */
+    .card table tbody tr + tr td{
+      border-top:1px solid rgba(0,0,0,.05);
+    }
+
+    .card table th:nth-child(2),
+    .card table td:nth-child(2){
+  text-align: center !important;
+}
+ .topbar-right{display:flex;align-items:center;gap:1px}
+    .topbar-right .notif-dropdown{margin-left:15px}
+
+
+  </style>
+</head>
+<body>
+  <nav class="sidebar" aria-label="Ana Menü">
+    <div class="sidebar-header">
+      <h2 class="sidebar-logo">Stok Yönetimi</h2>
+      <small class="sidebar-sub">MIXCODDER</small>
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="{% url 'ana_sayfa' %}" class="item">Dashboard</a></li>
+      <li><a href="{% url 'istatistik' %}" class="item">İstatistik</a></li>
+      <li><a href="{% url 'stok_hareketleri' %}" class="item active">Stok Hareketi</a></li>
+      <li><a href="{% url 'urunler' %}" class="item">Ürünler</a></li>
+      <li><a href="{% url 'arena' %}" class="item">Arena</a></li>
+    </ul>
+  </nav>
+<header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark">
+        <img src="{% static 'MIXCODDER.jpg' %}" alt="logo">
+        <span class="brand-dot"></span>
+      </div>
+      <span class="brand-name">MIXCODDER</span>
+    </div>
+
+    <!-- TEK .topbar-right satırı -->
+    <nav class="topbar-right">
+      <a href="{% url 'hakkimizda' %}">Hakkımızda</a>
+      <a href="{% url 'destek' %}">Destek</a>
+
+      <!-- 🔔 Bildirim Zili (Destek'in sağı) -->
+      <div class="notif-dropdown">
+        <button id="notifToggle" class="notif-btn" aria-haspopup="true" aria-expanded="false" aria-controls="notifMenu" title="Bildirimler">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .53-.21 1.04-.59 1.41L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9"
+                  stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="notifBadge" class="notif-badge" hidden>3</span>
+        </button>
+
+        <div id="notifMenu" class="notif-menu hidden" role="menu" aria-hidden="true">
+          <div class="notif-head">
+            <span>Bildirimler</span>
+            <button id="notifRefresh" class="notif-refresh" title="Yenile" aria-label="Yenile">⟳</button>
+          </div>
+          <div id="notifList" class="notif-list" role="list"></div>
+          <div id="notifEmpty" class="notif-empty">Kayıt bulunamadı</div>
+        </div>
+      </div>
+      <!-- /notif -->
+
+      <!-- 👤 Admin Dropdown (zilin sağı) -->
+      <div class="admin-dropdown">
+        <button id="adminToggle" class="admin-btn" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar">A</span>
+          <span class="admin-label">Admin</span>
+        </button>
+        <div id="adminMenu" class="admin-menu hidden" role="menu" aria-hidden="true">
+          <div class="menu-item" role="menuitem">{{ request.session.username }}</div>
+          <div class="menu-item" role="menuitem"><a href="{% url 'giris' %}">Kullanıcı Değiştir</a></div>
+          <div class="menu-item" role="menuitem">
+            <a id="logout" data-logout="true" href="{% url 'cikis' %}">Çıkış Yap</a>
+          </div>
+        </div>
+      </div>
+      <!-- /admin -->
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Son Stok Hareketleri</h1>
+    <p>
+      En son <strong>20</strong> hareket:
+      <span class="status-giris">Giriş</span> (tedarik, satın alma vb.) ve
+      <span class="status-cikis">Çıkış</span> (satış) işlemleri birlikte listelenir.
+    </p>
+
+    <div class="card mt-16 p-12">
+      <table>
+        <!-- Sütun oranları -->
+        <colgroup>
+  <col style="width:10%;">  <!-- Tarih (boş) -->
+  <col style="width:48%;">  <!-- Ürün Adı -->
+  <col style="width:16%;">  <!-- Miktar -->
+  <col style="width:26%;">  <!-- Hareket Tipi -->
+</colgroup>
+
+
+        <thead>
+          <tr>
+            <th>Tarih</th>
+            <th>Ürün Adı</th>
+            <th>Miktar</th>
+            <th>Hareket Tipi</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for h in hareketler %}
+            <tr>
+              <!-- Tarih kolonunu boş bırak -->
+              <td>{{ h.tarih|date:"d.m.Y H:i" }}</td>
+
+              <!-- Ürün adı (sol) -->
+              <td>{{ h.urun_adi }}</td>
+
+              <!-- Miktar (sağ) -->
+              <td>
+                {% if h.tip|lower == "giris" %}+{% else %}-{% endif %}{{ h.adet }}
+              </td>
+
+              <!-- Hareket tipi rozeti -->
+              <td>
+                {% if h.tip|lower == "giris" %}
+                  <span class="status-giris">Giriş</span>
+                {% else %}
+                  <span class="status-cikis">Çıkış (Satış)</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" style="text-align:center; padding:20px;">
+                Henüz bir stok hareketi kaydedilmemiş.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; MIXCODDER | Tüm Hakları Saklıdır</p>
+  </footer>
+
+  
+  {% include 'chatbot.html' %}
+ 
+</body>
+</html>

@@ -1,0 +1,349 @@
+{% load static %}
+
+<style>
+  /* ==== Dock: footer-aware konum ==== */
+  .chat-widget-container{
+    position: fixed;
+    right: 20px;
+    bottom: var(--dock-bottom, 20px); /* JS dinamik ayarlar */
+    /* ÖNEMLİ: boş alan tıklamayı geçirsin, katmanı da admin menünün ALTINDA tut */
+    z-index: 2000;
+    pointer-events: none;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    font-family: 'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+
+  /* ==== Pencere: aşağıdan yukarı açılma ==== */
+  .chat-window{
+    width: 350px; height: 520px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 10px 26px rgba(2,6,23,.12), 0 2px 6px rgba(2,6,23,.08);
+    display: flex; flex-direction: column; overflow: hidden;
+
+    transform: translateY(24px) scale(.98);
+    opacity: 0; visibility: hidden;
+    /* kapalıyken tıklama almasın */
+    pointer-events: none;
+
+    transform-origin: bottom right;
+    transition:
+      transform .30s cubic-bezier(.2,.8,.2,1),
+      opacity .2s ease,
+      visibility 0s linear .2s;
+  }
+  .chat-window.open{
+    transform: translateY(0) scale(1);
+    opacity: 1; visibility: visible;
+    /* AÇIKKEN tıklanabilir */
+    pointer-events: auto;
+
+    transition:
+      transform .34s cubic-bezier(.2,.8,.2,1),
+      opacity .2s ease,
+      visibility 0s;
+  }
+
+  .chat-header{
+    background: #2e3454; color:#fff;
+    padding: 14px 16px; font-weight: 700;
+    display:flex; align-items:center; gap:.6rem;
+  }
+  .chat-header .dot{
+    width:10px; height:10px; border-radius:999px; background:#f59e0b;
+    box-shadow:0 0 0 3px rgba(245,158,11,.18);
+  }
+  .chat-header .title{ flex:1 }
+  .chat-header .status{ font-size:.8rem; opacity:.95 }
+
+  .chat-log{
+    flex:1; padding:14px; background:#f5f7fa;
+    overflow-y:auto; display:flex; flex-direction:column; gap:10px;
+  }
+  .chat-message{
+    max-width:80%; padding:9px 12px; line-height:1.45; font-size:.92rem;
+    border-radius:18px; word-wrap:break-word;
+  }
+  .chat-message.ai{
+    align-self:flex-start; background:#f1f5f9; color:#1f2937;
+    border-bottom-left-radius:6px; border:1px solid #e5e7eb;
+  }
+  .chat-message.user{
+    align-self:flex-end; background:#2e6eea; color:#fff;
+    border-bottom-right-radius:6px;
+  }
+
+ .quick-replies {
+    display: flex !important;         /* ZORLA: Yan yana diz */
+    flex-direction: row !important;   /* ZORLA: Yatayda diz */
+    flex-wrap: wrap !important;       /* ZORLA: Sığmazsa alt satıra at */
+    gap: 8px;
+    padding: 0 14px 8px;
+  }
+
+  .chip {
+    display: inline-flex;  /* Butonun içindekileri hizalar */
+    align-items: center;
+    gap: .4rem;
+    cursor: pointer;
+    padding: 8px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 999px;  /* Yuvarlak kenar */
+    background: #fff;
+    color: #0f172a;
+    font-size: .85rem;
+    font-weight: 600;
+  }
+  .chip:hover {
+    background: #f3f4f6;
+  }
+
+  .chat-input-area{
+    display:flex; align-items:center; gap:8px; padding:10px;
+    border-top:1px solid #e5e7eb; background:#fff;
+  }
+  .chat-input-area input{
+    flex:1; height:42px; padding:0 14px; border:1px solid #d1d5db;
+    border-radius:20px; outline:none; font-size:14px; background:#fff;
+  }
+  .chat-input-area input:focus{
+    border-color:#2e6eea; box-shadow:0 0 0 3px rgba(46,110,234,.16);
+  }
+  .send-btn{
+    height:42px; padding:0 14px; border:0; border-radius:12px; cursor:pointer;
+    background:#2e6eea; color:#fff; font-weight:700; display:inline-flex; align-items:center; gap:8px;
+  }
+  .send-btn:disabled{ opacity:.5; cursor:not-allowed }
+
+  /* ==== Sadece SVG ikonlu launcher ==== */
+  .chat-launcher{
+    width: 46px; height: 46px; border-radius: 12px;
+    background: #2e3454;
+    display: grid; place-items: center; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.06);
+    box-shadow: 0 10px 24px rgba(14,19,34,.22);
+    transition: transform .16s ease, filter .15s ease, box-shadow .18s ease;
+
+    /* ÖNEMLİ: kapsayıcı pointer-events:none, bu eleman tıklanabilsin */
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .chat-launcher:hover{ transform: translateY(-1px); filter: brightness(1.02); }
+
+  /* (Varsa) teaser da tıklanabilir olsun */
+  .chat-toggle-teaser{ pointer-events: auto; }
+
+  /* SVG ikonu stilleri */
+  .chat-launcher svg{
+    width: 22px; height: 22px;
+    color: #fff; opacity: .95;
+  }
+
+  /* ===== İkon geçiş animasyonu ===== */
+  .chat-launcher svg g {
+    transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .15s ease-out;
+  }
+  .icon-close {
+    opacity: 0;
+    transform-origin: center;
+    transform: scale(0.8) rotate(-45deg);
+  }
+  .chat-window.open ~ .chat-launcher .icon-chat {
+    opacity: 0;
+    transform: scale(0.8) rotate(45deg);
+  }
+  .chat-window.open ~ .chat-launcher .icon-close {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+
+  @media (max-width:520px){
+    .chat-window{ width:92vw; height:62vh; }
+    .chat-launcher{ width:44px; height:44px; }
+    .chat-launcher svg{ width:22px; height:22px; }
+  }
+</style>
+<div class="chat-widget-container" aria-live="polite">
+  <div id="chat-window" class="chat-window" aria-hidden="true">
+    <div class="chat-header">
+      <span class="dot" id="chat-status-dot" aria-hidden="true"></span>
+      <div class="title">MIXCODDER Sanal Destek</div>
+      <div class="status" id="chat-status-text">Bağlanıyor…</div>
+    </div>
+
+    <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-relevant="additions">
+      <div class="chat-message ai">Merhaba! Size nasıl yardımcı olabilirim?</div>
+    </div>
+
+    <div class="quick-replies" id="quick-replies">
+      <button class="chip" data-msg="Ürün stok durumunu öğrenmek istiyorum.">Stok durumu</button>
+      <button class="chip" data-msg="Son satışlar hakkında özet verir misin?">Son satışlar</button>
+      <button class="chip" data-msg="Yeni ürün nasıl eklerim?">Ürün ekleme</button>
+      <button class="chip" data-msg="En son giren kullanıcı kimdir">Son kullanıcı özeti</button>
+    </div>
+
+    <div class="chat-input-area">
+      <input id="chat-message-input" type="text" placeholder="Mesajınızı yazın (Enter ile gönder)…" aria-label="Sohbet mesajı">
+      <button id="chat-send" class="send-btn" title="Gönder">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M15.854.146a.5.5 0 0 1 .11.54l-6 14a.5.5 0 0 1-.948-.01L7.22 9.22.854 6.984a.5.5 0 0 1-.01-.948l14-6a.5.5 0 0 1 .01.01zM6.832 8.445l1.669 4.33 4.33-10.13-10.13 4.33 4.131 1.47z"/></svg>
+        Gönder
+      </button>
+    </div>
+  </div>
+
+  <button id="chat-launcher" class="chat-launcher" aria-label="Sohbeti aç/kapat">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <g class="icon-chat">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </g>
+      <g class="icon-close">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </g>
+    </svg>
+  </button>
+</div>
+
+<script>
+  (function(){
+    // === 1. DOM Elementlerini Seç ===
+    const chatWindow   = document.getElementById('chat-window');
+    const launcher     = document.getElementById('chat-launcher');
+    const chatLog      = document.getElementById('chat-log');
+    const messageInput = document.getElementById('chat-message-input');
+    const sendBtn      = document.getElementById('chat-send');
+    const statusDot    = document.getElementById('chat-status-dot');
+    const statusText   = document.getElementById('chat-status-text');
+    const chips        = document.querySelectorAll('.quick-replies .chip');
+
+    // === 2. Sohbet Geçmişini Tutmak İçin Dizi ===
+    let chatHistory = []; 
+
+    /* ==== Aç/Kapat Fonksiyonu (Aynı kaldı) ==== */
+    const toggle = () => {
+      chatWindow.classList.toggle('open');
+      const open = chatWindow.classList.contains('open');
+      chatWindow.setAttribute('aria-hidden', String(!open));
+      if(open){ messageInput.focus(); }
+    };
+    launcher.addEventListener('click', toggle);
+    launcher.addEventListener('keydown', (e)=>{ if(e.key==='Enter'||e.key===' ') { e.preventDefault(); toggle(); } });
+
+    /* ==== YENİ: Durum (Status) Fonksiyonu (API için güncellendi) ==== */
+    function setStatus(statusType, message = ''){
+      if(statusType === 'ready'){
+        statusDot.style.background = '#22c55e'; // Yeşil
+        statusText.textContent = message || 'Hazır';
+        sendBtn.disabled = !messageInput.value.trim();
+      } else if (statusType === 'waiting'){
+        statusDot.style.background = '#f59e0b'; // Turuncu
+        statusText.textContent = message || 'Yazıyor...';
+        sendBtn.disabled = true;
+      } else if (statusType === 'error'){
+        statusDot.style.background = '#ef4444'; // Kırmızı
+        statusText.textContent = message || 'Bağlantı hatası';
+        sendBtn.disabled = false; // Hata olursa tekrar denesin
+      }
+    }
+
+    /* ==== Mesaj Ekleme Fonksiyonu (Geçmişi de günceller) ==== */
+    function appendMessage(text, who){
+      const div = document.createElement('div');
+      div.className = 'chat-message ' + (who === 'user' ? 'user' : 'ai');
+      div.textContent = text;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      
+      // Mesajı hafızaya (geçmişe) ekle
+      if (text) {
+          chatHistory.push({ "role": who, "content": text });
+      }
+    }
+
+    /* ==== YENİ: HTTP API ile Mesaj Gönderme Fonksiyonu ==== */
+    async function sendMessage(){
+      const msg = (messageInput.value || '').trim();
+      if(!msg) return;
+      
+      appendMessage(msg, 'user');
+      messageInput.value = '';
+      setStatus('waiting'); // "Yazıyor..." durumuna geç
+
+      try {
+        // views.py'deki chatbot_api'ye istek at
+        const response = await fetch('/api/Chatbot', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            // @csrf_exempt kullandığımız için CSRF token'a gerek yok
+          },
+          body: JSON.stringify({ 
+            message: msg,
+            history: chatHistory.slice(0, -1) // Bu mesaj hariç tüm geçmişi yolla
+          })
+        });
+
+        if (!response.ok) {
+          // API'den hata dönerse (500, 400 vb.)
+          const errData = await response.json();
+          throw new Error(errData.answer || errData.error || `Sunucu hatası: ${response.status}`);
+        }
+
+        const data = await response.json();
+        appendMessage(data.answer, 'ai'); // Cevabı ekrana bas
+        setStatus('ready'); // "Hazır" durumuna dön
+
+      } catch (err) {
+        console.error('Chatbot API hatası:', err);
+        appendMessage(`Üzgünüm, bir hata oluştu: ${err.message}`, 'ai');
+        setStatus('error', 'Hata');
+      }
+    }
+    
+    /* ==== Olay Dinleyicileri (Küçük güncelleme) ==== */
+    messageInput.addEventListener('keyup', (e)=>{
+      sendBtn.disabled = !messageInput.value.trim();
+      if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+    });
+    sendBtn.addEventListener('click', sendMessage);
+    
+    // Çiplere tıklayınca mesajı hem yazsın hem GÖNDERSİN
+    chips.forEach(chip => chip.addEventListener('click', ()=>{
+      const msg = chip.dataset.msg || chip.textContent.trim();
+      messageInput.value = msg; // Input'a yaz (görsel olarak)
+      sendMessage(); // ve direkt gönder
+    }));
+
+    /* ==== Footer-aware docking (Aynı kaldı) ==== */
+    const container = document.querySelector('.chat-widget-container');
+    const footer = document.querySelector('footer');
+    const SAFE_SPACE = 14;
+    function updateDock(){
+      if(!container || !footer) return;
+      const vh = window.innerHeight;
+      const r  = footer.getBoundingClientRect();
+      if(r.top < vh){
+        const needed = (vh - r.top) + SAFE_SPACE;
+        container.style.setProperty('--dock-bottom', needed + 'px');
+      }else{
+        container.style.setProperty('--dock-bottom', '20px');
+      }
+    }
+    ['scroll','resize'].forEach(evt => window.addEventListener(evt, updateDock));
+    if('IntersectionObserver' in window){
+      const io = new IntersectionObserver(updateDock, {root:null, threshold:[0,1]});
+      io.observe(footer);
+    }
+    updateDock();
+
+    /* ==== Başlangıç Durumu ==== */
+    sendBtn.disabled = true;
+    setStatus('ready'); // "Bağlanıyor..." yerine "Hazır"
+  })();
+</script>

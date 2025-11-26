@@ -1,0 +1,193 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale-1">
+  <title>Yeni Ürün Ekle - MIXCODDER</title>
+  <script src="{% static 'js/script.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="{% static 'favicon.ico' %}" /> 
+  <style>
+    /* Arena'dan alınan form stilleri */
+    .form-card {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+    .form-group {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .form-group label {
+      font-weight: 600;
+      color: #34495e;
+      flex-basis: 150px; /* Etiket genişliği */
+      flex-shrink: 0;
+    }
+    .form-card input[type="text"],
+    .form-card input[type="number"],
+    .form-card input[type="email"],
+    .form-card select {
+      flex-grow: 1;
+      height: 42px;
+      padding: 0 12px;
+      font-size: 1rem;
+      background-color: #fff;
+      border: 1px solid #dcdfe6;
+      border-radius: 8px;
+    }
+    .form-card .btn-submit {
+      margin-top: 1rem;
+      align-self: flex-start;
+      background-color: #27ae60;
+      color: white;
+    }
+    .topbar-right{display:flex;align-items:center;gap:1px}
+    .topbar-right .notif-dropdown{margin-left:15px}
+    
+    /* Hata/Başarı mesajları için (Opsiyonel) */
+    .django-messages { list-style: none; padding: 0; margin: 0 0 1rem 0; }
+    .django-messages li { padding: 1rem; border-radius: 8px; font-weight: 500; margin-bottom: 1rem; }
+    .django-messages li.success { background: #ecfdf5; color: #10b981; border: 1px solid #bbf7d0; }
+    .django-messages li.error { background: #fef2f2; color: #ef4444; border: 1px solid #fecaca; }
+  </style>
+</head>
+<body>
+  <nav class="sidebar" aria-label="Ana Menü">
+    <div class="sidebar-header">
+      <h2 class="sidebar-logo">Stok Yönetimi</h2>
+      <small class="sidebar-sub">MIXCODDER</small>
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="{% url 'ana_sayfa' %}" class="item">Dashboard</a></li>
+      <li><a href="{% url 'istatistik' %}" class="item">İstatistik</a></li>
+      <li><a href="{% url 'stok_hareketleri' %}" class="item">Stok Hareketi</a></li>
+      <li><a href="{% url 'urunler' %}" class="item active">Ürünler</a></li>
+      <li><a href="{% url 'arena' %}" class="item">Arena</a></li>
+    </ul>
+  </nav>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark"><img src="{% static 'MIXCODDER.jpg' %}" alt="logo"><span class="brand-dot"></span></div>
+      <span class="brand-name">MIXCODDER</span>
+    </div>
+    <nav class="topbar-right">
+      <a href="{% url 'hakkimizda' %}">Hakkımızda</a>
+      <a href="{% url 'destek' %}">Destek</a>
+      <div class="notif-dropdown">
+        <button id="notifToggle" class="notif-btn" aria-haspopup="true" aria-expanded="false" aria-controls="notifMenu" title="Bildirimler"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .53-.21 1.04-.59 1.41L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="notifBadge" class="notif-badge" hidden>3</span></button>
+        <div id="notifMenu" class="notif-menu hidden" role="menu" aria-hidden="true"><div class="notif-head"><span>Bildirimler</span><button id="notifRefresh" class="notif-refresh" title="Yenile" aria-label="Yenile">⟳</button></div><div id="notifList" class="notif-list" role="list"></div><div id="notifEmpty" class="notif-empty">Kayıt bulunamadı</div></div>
+      </div>
+      <div class="admin-dropdown">
+        <button id="adminToggle" class="admin-btn" aria-haspopup="true" aria-expanded="false"><span class="avatar">A</span><span class="admin-label">Admin</span></button>
+        <div id="adminMenu" class="admin-menu hidden" role="menu" aria-hidden="true"><div class="menu-item" role="menuitem">{{ request.session.username }}</div><div class="menu-item" role="menuitem"><a href="{% url 'giris' %}">Kullanıcı Değiştir</a></div><div class="menu-item" role="menuitem"><a id="logout" data-logout="true" href="{% url 'cikis' %}">Çıkış Yap</a></div></div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <h1>Yeni Ürün Ekle</h1>
+      <a href="{% url 'urunler' %}" class="btn-filter" style="text-decoration: none;">&laquo; Geri Dön</a>
+    </div>
+    <p>Yeni bir ürünü sisteme kaydetmek için aşağıdaki formu doldurun.</p>
+
+    {% if messages %}
+    <ul class="django-messages">
+        {% for message in messages %}
+            <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    
+    <div class="card mt-16 p-16">
+      <form method="post" action="{% url 'urun_ekle' %}" class="form-card">
+        {% csrf_token %}
+        
+        <h3>Temel Bilgiler</h3>
+        <div class="form-group">
+          <label for="id_ad">Ürün Adı:</label>
+          <input type="text" name="ad" id="id_ad" required placeholder="Örn: Yakıt Filtresi (Dizel)" value="{{ form_data.ad }}">
+        </div>
+        <div class="form-group">
+          <label for="id_marka">Marka:</label>
+          <input type="text" name="marka" id="id_marka" required placeholder="Örn: Bosch" value="{{ form_data.marka }}">
+        </div>
+        <div class="form-group">
+          <label for="id_kategori">Kategori:</label>
+          <input type="text" name="kategori" id="id_kategori" required placeholder="Örn: Filtre" value="{{ form_data.kategori }}">
+        </div>
+        
+        <hr style="border:0; border-top:1px solid #eee; margin: 1rem 0;">
+        
+        <h3>Stok ve Fiyat</h3>
+        <div class="form-group">
+          <label for="id_stokAdedi">Stok Adedi:</label>
+          <input type="number" name="stokAdedi" id="id_stokAdedi" min="0" required placeholder="0" value="{{ form_data.stokAdedi|default:0 }}">
+        </div>
+        <div class="form-group">
+          <label for="id_fiyat">Satış Fiyatı (₺):</label>
+          <input type="number" name="fiyat" id="id_fiyat" min="0" step="0.01" required placeholder="0.00" value="{{ form_data.fiyat|default:'0.0' }}">
+        </div>
+        <div class="form-group">
+          <label for="id_alisFiyati">Alış Fiyatı (₺):</label>
+          <input type="number" name="alisFiyati" id="id_alisFiyati" min="0" step="0.01" placeholder="0.00" value="{{ form_data.alisFiyati|default:'0.0' }}">
+        </div>
+        <div class="form-group">
+          <label for="id_minimumStokSeviyesi">Minimum Stok:</label>
+          <input type="number" name="minimumStokSeviyesi" id="id_minimumStokSeviyesi" min="0" placeholder="0" value="{{ form_data.minimumStokSeviyesi|default:0 }}">
+        </div>
+
+        <hr style="border:0; border-top:1px solid #eee; margin: 1rem 0;">
+
+        <h3>Detay Bilgileri</h3>
+        <div class="form-group">
+          <label for="id_barkodNo">Barkod No:</label>
+          <input type="text" name="barkodNo" id="id_barkodNo" placeholder="Örn: 8690001112223" value="{{ form_data.barkodNo }}">
+        </div>
+        <div class="form-group">
+          <label for="id_rafKodu">Raf Kodu:</label>
+          <input type="text" name="rafKodu" id="id_rafKodu" placeholder="Örn: F-03" value="{{ form_data.rafKodu }}">
+        </div>
+        <div class="form-group">
+          <label for="id_oemKodu">OEM Kodu:</label>
+          <input type="text" name="oemKodu" id="id_oemKodu" placeholder="Örn: OEM-YF-102" value="{{ form_data.oemKodu }}">
+        </div>
+         <div class="form-group">
+          <label for="id_durum">Durum:</label>
+          <select name="durum" id="id_durum">
+            <option value="Yeni" {% if form_data.durum == "Yeni" %}selected{% endif %}>Yeni</option>
+            <option value="Kullanılmış" {% if form_data.durum == "Kullanılmış" %}selected{% endif %}>Kullanılmış</option>
+            <option value="Revizyonlu" {% if form_data.durum == "Revizyonlu" %}selected{% endif %}>Revizyonlu</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="id_garantiSuresi">Garanti (Ay):</label>
+          <input type="number" name="garantiSuresi" id="id_garantiSuresi" min="0" placeholder="0" value="{{ form_data.garantiSuresi|default:0 }}">
+        </div>
+         <div class="form-group">
+          <label for="id_uretimUlkesi">Üretim Ülkesi:</label>
+          <input type="text" name="uretimUlkesi" id="id_uretimUlkesi" placeholder="Örn: Almanya" value="{{ form_data.uretimUlkesi }}">
+        </div>
+        <div class="form-group">
+          <label for="id_modelUyumlulugu">Model Uyumluluğu:</label>
+          <input type="text" name="modelUyumlulugu" id="id_modelUyumlulugu" placeholder="Örn: BMW, Audi, VW" value="{{ form_data.modelUyumlulugu }}">
+        </div>
+        
+        <button type="submit" class="btn-filter btn-submit">Ürünü Kaydet</button>
+      </form>
+    </div>
+
+  </main>
+  <footer>
+    <p>&copy; MIXCODDER | Tüm Hakları Saklıdır</p>
+  </footer>
+
+{% include 'chatbot.html' %}
+</body>
+</html>

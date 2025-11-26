@@ -1,0 +1,27 @@
+# C# / ASP.NET Core
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.sln.docstates
+
+# Python / Django
+*.pyc
+__pycache__/
+sanal/
+Sanal/
+.env
+db.sqlite3
+taban.db
+backend/MixcodderAPI/MixcodderAPI.db
+backend/MixcodderAPI/mixcodder.db*
+
+# IDE/Editor dosyalar??
+.vscode/
+.idea/
+
+# Coverage reports
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml

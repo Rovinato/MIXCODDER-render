@@ -1,0 +1,564 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>İstatistik - MIXCODDER</title>
+  <script src="{% static 'js/script.js' %}" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="{% static 'favicon.ico' %}" /> 
+  <!-- Küçük görsel dokunuşlar; mevcut stilleri bozmaz -->
+  <style>
+    .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.85rem;background:#ffe9e9;color:#c0392b;margin-left:8px}
+    .status-critical{color:#c0392b;font-weight:600}
+    .status-empty{color:#8e44ad;font-weight:600}
+     .topbar-right{display:flex;align-items:center;gap:1px}
+    .topbar-right .notif-dropdown{margin-left:15px}
+    .chart-appear{opacity:0;transform:translateY(26px) scale(.97);transition:opacity .65s ease,transform .65s ease}
+    .chart-appear.chart-appear--show{opacity:1;transform:translateY(0) scale(1)}
+  </style>
+</head>
+<body class="page-fixed">
+
+  <nav class="sidebar" aria-label="Ana Menü">
+    <div class="sidebar-header">
+      <h2 class="sidebar-logo">Stok Yönetimi</h2>
+      <small class="sidebar-sub">MIXCODDER</small>
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="{% url 'ana_sayfa' %}" class="item">Dashboard</a></li>
+      <li><a href="{% url 'istatistik' %}" class="item active">İstatistik</a></li>
+      <li><a href="{% url 'stok_hareketleri' %}" class="item">Stok Hareketi</a></li>
+      <li><a href="{% url 'urunler' %}" class="item">Ürünler</a></li>
+      <li><a href="{% url 'arena' %}" class="item">Arena</a></li>
+    </ul>
+  </nav>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark">
+        <img src="{% static 'MIXCODDER.jpg' %}" alt="logo">
+        <span class="brand-dot"></span>
+      </div>
+      <span class="brand-name">MIXCODDER</span>
+    </div>
+
+    <!-- TEK .topbar-right satırı -->
+    <nav class="topbar-right">
+      <a href="{% url 'hakkimizda' %}">Hakkımızda</a>
+      <a href="{% url 'destek' %}">Destek</a>
+
+      <!-- 🔔 Bildirim Zili (Destek'in sağı) -->
+      <div class="notif-dropdown">
+        <button id="notifToggle" class="notif-btn" aria-haspopup="true" aria-expanded="false" aria-controls="notifMenu" title="Bildirimler">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .53-.21 1.04-.59 1.41L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9"
+                  stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="notifBadge" class="notif-badge" hidden>3</span>
+        </button>
+
+        <div id="notifMenu" class="notif-menu hidden" role="menu" aria-hidden="true">
+          <div class="notif-head">
+            <span>Bildirimler</span>
+            <button id="notifRefresh" class="notif-refresh" title="Yenile" aria-label="Yenile">⟳</button>
+          </div>
+          <div id="notifList" class="notif-list" role="list"></div>
+          <div id="notifEmpty" class="notif-empty">Kayıt bulunamadı</div>
+        </div>
+      </div>
+      <!-- /notif -->
+
+      <!-- 👤 Admin Dropdown (zilin sağı) -->
+      <div class="admin-dropdown">
+        <button id="adminToggle" class="admin-btn" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar">A</span>
+          <span class="admin-label">Admin</span>
+        </button>
+        <div id="adminMenu" class="admin-menu hidden" role="menu" aria-hidden="true">
+          <div class="menu-item" role="menuitem">{{ request.session.username }}</div>
+          <div class="menu-item" role="menuitem"><a href="{% url 'giris' %}">Kullanıcı Değiştir</a></div>
+          <div class="menu-item" role="menuitem">
+            <a id="logout" data-logout="true" href="{% url 'cikis' %}">Çıkış Yap</a>
+          </div>
+        </div>
+      </div>
+      <!-- /admin -->
+    </nav>
+  </header>
+
+  <div class="page">
+    <div class="content-wrap">
+      <section class="content-main">
+        <h1 class="page-title">İstatistikler</h1>
+        <div class="card" style="margin: 16px 0; padding: 12px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+          <div>
+            <strong>Detaylı İstatistikler</strong>
+            <p style="margin:4px 0 0; font-size:0.9rem; color:#64748b;">
+              Güncel satış ve stok analizlerini görmek için ayrıntılı rapor ekranına geçiş yapın.
+            </p>
+          </div>
+          <form action="{% url 'istatistik_detay' %}" method="get">
+            <button type="submit" style="background:#2563eb; border:none; color:#fff; font-weight:600; padding:10px 18px; border-radius:8px; cursor:pointer;">
+              Detaylı Raporu Aç
+            </button>
+          </form>
+        </div>
+
+        <div class="stats stats--spaced">
+          <div class="stat" data-stat="toplam-urun">
+            <div class="k">Toplam Ürün (Parça)</div>
+            <div class="v" id="totalParts">{{ toplam_parca_sayisi }}</div>
+          </div>
+
+          <div class="stat" data-stat="aylik-satis">
+            <div class="k">Toplam Satış Geliri</div>
+            <div class="v" id="totalSales">₺{{ toplam_satis_geliri|floatformat:2 }}</div>
+          </div>
+          
+          <div class="stat" data-stat="aktif-kullanici">
+            <div class="k">Toplam Müşteri</div>
+            <div class="v" id="totalCustomers">{{ toplam_musteri_sayisi }}</div>
+          </div>
+
+          <div class="stat" data-stat="stok-hareket">
+            <div class="k">Stok Hareketleri</div>
+            <div class="v" id="stockMovements">54</div>
+          </div>
+        </div>
+
+          <div class="card chart-appear">
+          <h3 class="card-title" style="display:flex; justify-content:space-between; align-items:center;">
+            <span>Satış Grafiği</span>
+            <a href="#" id="resetChart" style="font-size:13px; font-weight:500; text-decoration:none; display:none;">Tümünü Göster</a>
+          </h3>
+          <div style="height: 320px; position: relative;">
+            <canvas id="istatistikChart"></canvas>
+          </div>
+        </div>  
+         
+        </div>
+        <div class="spacer-18"></div>
+
+        <div class="card">
+          <h3 class="card-title">
+            Kritik Stok Seviyesi
+            <span id="kritikCount" class="badge">0</span>
+          </h3>
+          <table class="table-reset">
+            <thead>
+              <tr class="table-head">
+                <th>Ürün Adı</th>
+                <th>Stok Adedi</th>
+                <th>Min. Seviye</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody id="kritikBody">
+              {# JS dolduracak. Sunucu tarafı dolduruyorsa aynı yapıyı korur. #}
+            </tbody>
+          </table>
+        </div>
+
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; MIXCODDER | Tüm Hakları Saklıdır</p>
+  </footer>
+
+  <!-- API'den sayıları ve kritik stokları çek -->
+  <script>
+  (function () {
+    const API_BASE = "http://localhost:5103";
+    const ENDPOINTS = {
+      parts: "/api/Parca",
+      customers: "/api/Musteri"
+      // sales: "/api/Satis"  // artık kullanmıyoruz
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const setText = (id, val) => { const el = $(id); if (el) el.textContent = val; };
+    const trLira = (n) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", minimumFractionDigits: 2 }).format(n ?? 0);
+    const num = (x) => { const n = Number(x); return Number.isFinite(n) ? n : 0; };
+
+    async function fetchJSON(path) {
+      const url = path.startsWith("http") ? path : (API_BASE.replace(/\/$/, "") + path);
+      const res = await fetch(url, { headers: { "accept": "application/json" }, mode: "cors", credentials: "omit" });
+      if (!res.ok) throw new Error("HTTP " + res.status + " - " + url);
+      return res.json();
+    }
+
+    function rowHTML(p) {
+      const stok = num(p?.stokAdedi ?? p?.stok ?? 0);
+      const min  = num(p?.minimumStokSeviyesi ?? p?.minStokSeviyesi ?? p?.minStok ?? 0);
+      const durum = stok === 0 ? '<td class="status-empty">Tükendi</td>' : '<td class="status-critical">Kritik</td>';
+      return `<tr>
+                <td>${p?.ad ?? p?.isim ?? "-"}</td>
+                <td>${stok}</td>
+                <td>${min}</td>
+                ${durum}
+              </tr>`;
+    }
+
+    async function loadStats() {
+      try {
+        // Parçalar -> toplam parça, stok toplamı, kritik liste, VE "fiyat" toplamı
+        const parts = await fetchJSON(ENDPOINTS.parts);
+        const arr = Array.isArray(parts) ? parts : [];
+
+        setText("totalParts", String(arr.length));
+
+        const stokToplam = arr.reduce((a, p) => a + num(p?.stokAdedi ?? p?.stok ?? 0), 0);
+        setText("stockMovements", String(stokToplam));
+
+        // >>> Toplam Satış Geliri = tüm parçaların "fiyat" toplamı <<<
+        const fiyatToplam = arr.reduce((a, p) => a + num(p?.fiyat ?? 0), 0);
+        setText("totalSales", trLira(fiyatToplam));
+
+        // Kritik tablo
+        const kritik = arr.filter(p => {
+          const stok = num(p?.stokAdedi ?? p?.stok ?? 0);
+          const min  = num(p?.minimumStokSeviyesi ?? p?.minStokSeviyesi ?? p?.minStok ?? 0);
+          return stok <= min;
+        });
+        const tbody = $("kritikBody");
+        if (tbody) {
+          tbody.innerHTML = kritik.length
+            ? kritik.map(rowHTML).join("")
+            : `<tr><td colspan="4" style="text-align:center; padding:16px;">Kritik seviyede ürün bulunmuyor.</td></tr>`;
+        }
+        const badge = $("kritikCount");
+        if (badge) badge.textContent = String(kritik.length);
+
+        // Müşteriler -> toplam
+        try {
+          const customers = await fetchJSON(ENDPOINTS.customers);
+          setText("totalCustomers", String(Array.isArray(customers) ? customers.length : 0));
+        } catch (_) {}
+      } catch (err) {
+        console.error("İstatistik yüklenirken hata:", err);
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", loadStats);
+    } else {
+      loadStats();
+    }
+  })();
+  
+</script>
+
+<script>
+  (function () {
+    // === 1. API Ayarları ve Global Değişkenler ===
+    const API_BASE = "http://localhost:5103";
+    const ENDPOINTS = {
+      parts: "/api/Parca",
+      customers: "/api/Musteri"
+    };
+
+    // Chart değişkenleri
+    let myStatsChart = null;
+    let dataValues = {}; // API'den gelen veriyi burada tutacağız
+    const ctx = document.getElementById('istatistikChart');
+    const resetLink = document.getElementById('resetChart');
+    const statBoxes = document.querySelectorAll('.stat');
+    const chartBlocks = document.querySelectorAll('.chart-appear');
+
+    // DOM Helper'ları
+    const $ = (id) => document.getElementById(id);
+    const setText = (id, val) => { const el = $(id); if (el) el.textContent = val; };
+    const trLira = (n) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", minimumFractionDigits: 2 }).format(n ?? 0);
+    const num = (x) => { const n = Number(x); return Number.isFinite(n) ? n : 0; };
+
+    // === 2. Chart.js Stil Ayarları ===
+    const siteColors = {
+      urun:       { border: 'rgba(54, 162, 235, 1)', bg: 'rgba(54, 162, 235, 0.2)' },
+      stok:       { border: 'rgba(255, 159, 64, 1)', bg: 'rgba(255, 159, 64, 0.2)' },
+      gelir:      { border: 'rgba(75, 192, 192, 1)', bg: 'rgba(75, 192, 192, 0.2)' },
+      kullanici:  { border: 'rgba(153, 102, 255, 1)', bg: 'rgba(153, 102, 255, 0.2)' },
+      grid: '#e5e7eb', text: '#0f172a', mutedText: '#64748b'
+    };
+    
+    Chart.defaults.font.family = "'Poppins', sans-serif";
+    Chart.defaults.font.weight = '500';
+    Chart.defaults.color = siteColors.mutedText;
+
+    // Eksenler her modda özel olarak tanımlanacak
+    const baseOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 400, easing: 'easeInOutQuart' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#fff', titleColor: siteColors.text, bodyColor: siteColors.mutedText,
+          borderColor: siteColors.grid, borderWidth: 1, padding: 10, cornerRadius: 8, displayColors: false,
+        }
+      },
+      scales: {
+        // x ekseni varsayılanı, stacked: true eklendi
+        x: { 
+          grid: { display: false }, 
+          border: { display: false },
+          stacked: true // <-- DÜZELTME: Barları ortalamak için
+        }
+      }
+    };
+
+    // === 3. Chart Veri ve Opsiyon Fonksiyonları ===
+    // getDataForMode fonksiyonu BİR ÖNCEKİYLE AYNI, DEĞİŞİKLİK YOK
+    function getDataForMode(mode) {
+      const barRadius = 6;
+      switch (mode) {
+        case 'toplam-urun':
+          return {
+            labels: ['Toplam Ürün'],
+            datasets: [{ label: 'Adet', data: [dataValues.urun], backgroundColor: siteColors.urun.bg, borderColor: siteColors.urun.border, borderWidth: 1.5, borderRadius: barRadius, yAxisID: 'yCount' }]
+          };
+        case 'stok-hareket':
+          return {
+            labels: ['Toplam Stok Adedi'],
+            datasets: [{ label: 'Adet', data: [dataValues.stok], backgroundColor: siteColors.stok.bg, borderColor: siteColors.stok.border, borderWidth: 1.5, borderRadius: barRadius, yAxisID: 'yCount' }]
+          };
+        case 'aylik-satis':
+          return {
+            labels: ['Toplam Satış Geliri'],
+            datasets: [{ label: 'Gelir (₺)', data: [dataValues.gelir], backgroundColor: siteColors.gelir.bg, borderColor: siteColors.gelir.border, borderWidth: 1.5, borderRadius: barRadius, yAxisID: 'yRevenue' }]
+          };
+        case 'aktif-kullanici':
+          return {
+            labels: ['Toplam Müşteri'],
+            datasets: [{ label: 'Kişi', data: [dataValues.kullanici], backgroundColor: siteColors.kullanici.bg, borderColor: siteColors.kullanici.border, borderWidth: 1.5, borderRadius: barRadius, yAxisID: 'yCount' }]
+          };
+        default: // 'all'
+          return {
+            labels: ['Toplam Ürün', 'Toplam Stok', 'Toplam Müşteri', 'Toplam Gelir (₺)'],
+            datasets: [
+              {
+                label: 'Adet / Kişi',
+                data: [dataValues.urun, dataValues.stok, dataValues.kullanici, null],
+                backgroundColor: [siteColors.urun.bg, siteColors.stok.bg, siteColors.kullanici.bg],
+                borderColor: [siteColors.urun.border, siteColors.stok.border, siteColors.kullanici.border],
+                borderWidth: 1.5, borderRadius: barRadius, yAxisID: 'yCount',
+              },
+              {
+                label: 'Gelir (₺)',
+                data: [null, null, null, dataValues.gelir],
+                backgroundColor: siteColors.gelir.bg, borderColor: siteColors.gelir.border,
+                borderWidth: 1.5, borderRadius: barRadius, yAxisID: 'yRevenue',
+              }
+            ]
+          };
+      }
+    }
+
+    // DÜZELTME: getOptionsForMode 'stacked: true' ayarını tüm eksenlere ekleyecek
+    function getOptionsForMode(mode) {
+      let options = JSON.parse(JSON.stringify(baseOptions)); 
+      
+      // 'baseOptions' zaten x eksenine 'stacked: true' koydu.
+      
+      if (mode === 'aylik-satis') {
+        // Sadece Gelir Ekseni (yRevenue)
+        options.scales.yRevenue = {
+          type: 'linear', position: 'left', beginAtZero: true,
+          title: { display: true, text: 'Gelir (₺)' },
+          grid: { color: siteColors.grid, dash: [4, 4] }, border: { display: false },
+          stacked: true // <-- DÜZELTME: Barları ortalamak için
+        };
+        options.plugins.tooltip.callbacks = {
+          label: (context) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(context.parsed.y)
+        };
+
+      } else if (mode === 'toplam-urun' || mode === 'stok-hareket' || mode === 'aktif-kullanici') {
+        // Sadece Adet Ekseni (yCount)
+        options.scales.yCount = {
+          type: 'linear', position: 'left', beginAtZero: true,
+          title: { display: true, text: 'Adet / Kişi' },
+          grid: { color: siteColors.grid, dash: [4, 4] }, border: { display: false },
+          stacked: true // <-- DÜZELTME: Barları ortalamak için
+        };
+        options.plugins.tooltip.callbacks = {
+          label: (context) => (context.parsed.y === null ? 0 : context.parsed.y)
+        };
+
+      } else { // 'all' (Çift Eksen)
+        // 'all' modu 'baseOptions.scales'i tamamen ezer, bu yüzden 'stacked: true' burada da eklenmeli.
+        options.scales = {
+          x: { 
+            grid: { display: false }, 
+            border: { display: false }, 
+            stacked: true // <-- DÜZELTME: Barları ortalamak için
+          },
+          yCount: {
+            type: 'linear', position: 'left', beginAtZero: true,
+            title: { display: true, text: 'Adet / Kişi' },
+            grid: { color: siteColors.grid, dash: [4, 4] }, border: { display: false },
+            stacked: true // <-- DÜZELTME: Barları ortalamak için
+          },
+          yRevenue: {
+            type: 'linear', position: 'right', beginAtZero: true,
+            title: { display: true, text: 'Gelir (₺)' },
+            grid: { drawOnChartArea: false }, border: { display: false },
+            ticks: { callback: (value) => `₺${value/1000}k` },
+            stacked: true // <-- DÜZELTME: Barları ortalamak için
+          }
+        };
+        options.plugins.tooltip.callbacks = {
+          label: (context) => {
+              let label = context.dataset.label || '';
+              if (label) { label += ': '; }
+              if (context.parsed.y !== null) {
+                if (context.dataset.yAxisID === 'yRevenue') {
+                  label += new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(context.parsed.y);
+                } else {
+                  label += context.parsed.y;
+                }
+              }
+              return label;
+          }
+        };
+      }
+      return options;
+    }
+
+    // === 4. Chart Güncelleme Fonksiyonu ===
+    function updateChart(mode = 'all') {
+      if (!myStatsChart) return;
+
+      myStatsChart.data = getDataForMode(mode);
+      myStatsChart.options = getOptionsForMode(mode);
+      myStatsChart.update(); // Animasyonla güncelle
+
+      // Aktif kart stili
+      statBoxes.forEach(box => box.classList.remove('active'));
+      if (mode !== 'all') {
+        const activeBox = document.querySelector(`[data-stat="${mode}"]`);
+        if (activeBox) activeBox.classList.add('active');
+      }
+      // Reset linki
+      resetLink.style.display = (mode === 'all') ? 'none' : 'block';
+    }
+
+    // === 5. Chart'ı Başlat ve Tıklamaları Bağla ===
+    const revealCharts = () => {
+      chartBlocks.forEach((block, idx) => {
+        block.style.transitionDelay = `${idx * 80}ms`;
+        requestAnimationFrame(() => block.classList.add('chart-appear--show'));
+      });
+    };
+
+    function initChartAndListeners() {
+      revealCharts();
+      // Grafiği ilk 'all' moduyla oluştur
+      myStatsChart = new Chart(ctx, {
+        type: 'bar',
+        data: getDataForMode('all'),
+        options: getOptionsForMode('all')
+      });
+
+      // Tıklama Olaylarını (Event Listeners) Bağla
+      statBoxes.forEach(box => {
+        const mode = box.dataset.stat;
+        if (mode) {
+          box.addEventListener('click', () => updateChart(mode));
+        }
+      });
+      
+      resetLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        updateChart('all');
+      });
+    }
+
+    // === 6. Ana Veri Çekme Fonksiyonu ===
+    async function fetchJSON(path) {
+      const url = path.startsWith("http") ? path : (API_BASE.replace(/\/$/, "") + path);
+      const res = await fetch(url, { headers: { "accept": "application/json" }, mode: "cors", credentials: "omit" });
+      if (!res.ok) throw new Error("HTTP " + res.status + " - " + url);
+      return res.json();
+    }
+
+    function rowHTML(p) {
+      const stok = num(p?.stokAdedi ?? p?.stok ?? 0);
+      const min  = num(p?.minimumStokSeviyesi ?? p?.minStokSeviyesi ?? p?.minStok ?? 0);
+      const durum = stok === 0 ? '<td class="status-empty">Tükendi</td>' : '<td class="status-critical">Kritik</td>';
+      return `<tr>
+                <td>${p?.ad ?? p?.isim ?? "-"}</td>
+                <td>${stok}</td>
+                <td>${min}</td>
+                ${durum}
+              </tr>`;
+    }
+
+    async function loadStats() {
+      try {
+        // Parçalar
+        const parts = await fetchJSON(ENDPOINTS.parts);
+        const arr = Array.isArray(parts) ? parts : [];
+
+        dataValues.urun = arr.length;
+        setText("totalParts", String(dataValues.urun));
+
+        dataValues.stok = arr.reduce((a, p) => a + num(p?.stokAdedi ?? p?.stok ?? 0), 0);
+        setText("stockMovements", String(dataValues.stok));
+
+        dataValues.gelir = arr.reduce((a, p) => a + num(p?.fiyat ?? 0), 0);
+        setText("totalSales", trLira(dataValues.gelir));
+
+        // Kritik tablo
+        const kritik = arr.filter(p => {
+          const stok = num(p?.stokAdedi ?? p?.stok ?? 0);
+          const min  = num(p?.minimumStokSeviyesi ?? p?.minStokSeviyesi ?? p?.minStok ?? 0);
+          return stok <= min;
+        });
+        const tbody = $("kritikBody");
+        if (tbody) {
+          tbody.innerHTML = kritik.length
+            ? kritik.map(rowHTML).join("")
+            : `<tr><td colspan="4" style="text-align:center; padding:16px;">Kritik seviyede ürün bulunmuyor.</td></tr>`;
+        }
+        const badge = $("kritikCount");
+        if (badge) badge.textContent = String(kritik.length);
+
+        // Müşteriler
+        try {
+          const customers = await fetchJSON(ENDPOINTS.customers);
+          dataValues.kullanici = Array.isArray(customers) ? customers.length : 0;
+          setText("totalCustomers", String(dataValues.kullanici));
+        } catch (_) {
+          dataValues.kullanici = 0;
+        }
+
+        // === VERİLER GELDİ, ŞİMDİ CHART'I BAŞLAT ===
+        initChartAndListeners();
+
+      } catch (err) {
+        console.error("İstatistik yüklenirken hata:", err);
+        // === Hata durumunda da chart'ı boş başlat ===
+        dataValues = { urun: 0, stok: 0, gelir: 0, kullanici: 0 };
+        initChartAndListeners();
+      }
+    }
+
+    // === 7. Script'i Başlat ===
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", loadStats);
+    } else {
+      loadStats();
+    }
+  })();
+  </script>
+
+{% include 'chatbot.html' %}
+
+
+</body>
+</html>

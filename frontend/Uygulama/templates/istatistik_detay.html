@@ -1,0 +1,413 @@
+{% load static %}
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Detaylı İstatistikler - MIXCODDER</title>
+
+  <script src="{% static 'js/script.js' %}" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="{% static 'favicon.ico' %}" />
+  <style>
+    .topbar-right{display:flex;align-items:center;gap:1px}
+    .topbar-right .notif-dropdown{margin-left:15px}
+    .chart-appear{opacity:0;transform:translateY(26px) scale(.97);transition:opacity .65s ease,transform .65s ease}
+    .chart-appear.chart-appear--show{opacity:1;transform:translateY(0) scale(1)}
+    .charts-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+      gap:20px;
+    }
+    .btn-link{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      background:#1d4ed8;
+      color:#fff;
+      padding:10px 16px;
+      border-radius:10px;
+      text-decoration:none;
+      font-weight:600;
+      box-shadow:0 10px 15px rgba(29,78,216,.2);
+    }
+  </style>
+</head>
+<body>
+
+  <script>
+    (function() {
+      const token = "{{ auth_token_for_js|escapejs }}";
+      if (token && token !== "None") {
+        localStorage.setItem("mixcodder_token", token);
+        localStorage.setItem("mixcodder_username", "{{ request.session.username|escapejs }}");
+        localStorage.setItem("mixcodder_email", "{{ request.session.email|escapejs }}");
+      }
+    })();
+  </script>
+
+  <nav class="sidebar" aria-label="Ana Menü">
+    <div class="sidebar-header">
+      <h2 class="sidebar-logo">Stok Yönetimi</h2>
+      <small class="sidebar-sub">MIXCODDER</small>
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="{% url 'ana_sayfa' %}" class="item">Dashboard</a></li>
+      <li><a href="{% url 'istatistik' %}" class="item">İstatistik</a></li>
+      <li><a href="{% url 'istatistik_detay' %}" class="item active">Detaylı İstatistik</a></li>
+      <li><a href="{% url 'stok_hareketleri' %}" class="item">Stok Hareketi</a></li>
+      <li><a href="{% url 'urunler' %}" class="item">Ürünler</a></li>
+      <li><a href="{% url 'arena' %}" class="item">Arena</a></li>
+    </ul>
+  </nav>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark">
+        <img src="{% static 'MIXCODDER.jpg' %}" alt="logo">
+        <span class="brand-dot"></span>
+      </div>
+      <span class="brand-name">MIXCODDER</span>
+    </div>
+    <nav class="topbar-right">
+      <a href="{% url 'hakkimizda' %}">Hakkımızda</a>
+      <a href="{% url 'destek' %}">Destek</a>
+      <div class="notif-dropdown">
+        <button id="notifToggle" class="notif-btn" aria-haspopup="true" aria-expanded="false" aria-controls="notifMenu" title="Bildirimler">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .53-.21 1.04-.59 1.41L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9"
+                  stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="notifBadge" class="notif-badge" hidden>3</span>
+        </button>
+        <div id="notifMenu" class="notif-menu hidden" role="menu" aria-hidden="true">
+          <div class="notif-head">
+            <span>Bildirimler</span>
+            <button id="notifRefresh" class="notif-refresh" title="Yenile" aria-label="Yenile">⟳</button>
+          </div>
+          <div id="notifList" class="notif-list" role="list"></div>
+          <div id="notifEmpty" class="notif-empty">Kayıt bulunamadı</div>
+        </div>
+      </div>
+      <div class="admin-dropdown">
+        <button id="adminToggle" class="admin-btn" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar">A</span>
+          <span class="admin-label">Admin</span>
+        </button>
+        <div id="adminMenu" class="admin-menu hidden" role="menu" aria-hidden="true">
+          <div class="menu-item" role="menuitem">{{ request.session.username }}</div>
+          <div class="menu-item" role="menuitem"><a href="{% url 'giris' %}">Kullanıcı Değiştir</a></div>
+          <div class="menu-item" role="menuitem">
+            <a id="logout" data-logout="true" href="{% url 'cikis' %}">Çıkış Yap</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="content-wrap">
+      <section class="content-main">
+        <h1 class="page-title">Detaylı İstatistikler</h1>
+        <p style="color:#64748b;margin-bottom:18px;">
+          {{ generated_at }} tarihinde çekilen güncel verilerle oluşturulan gelişmiş analizler.
+        </p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:24px;">
+          <a href="{% url 'istatistik' %}" class="btn-link">Klasik İstatistiklere Dön</a>
+          <a href="{% url 'istatistik_detay' %}" class="btn-link" style="background:#059669;">Verileri Yenile</a>
+        </div>
+
+        <div class="stats mt-16" style="gap:14px; margin-bottom:28px;">
+          <div class="stat">
+            <div class="k">Toplam Ciro</div>
+            <div class="v">₺{{ summary_cards.toplam_ciro|floatformat:2 }}</div>
+          </div>
+          <div class="stat">
+            <div class="k">Sipariş Sayısı</div>
+            <div class="v">{{ summary_cards.siparis_sayisi }}</div>
+          </div>
+          <div class="stat">
+            <div class="k">Ortalama Sipariş</div>
+            <div class="v">₺{{ summary_cards.ortalama_siparis|floatformat:2 }}</div>
+          </div>
+          <div class="stat">
+            <div class="k">Toplam Müşteri</div>
+            <div class="v">{{ summary_cards.musteri_sayisi }}</div>
+          </div>
+          <div class="stat">
+            <div class="k">Toplam Stok</div>
+            <div class="v">{{ summary_cards.toplam_stok }}</div>
+          </div>
+        </div>
+
+        <div class="charts-grid mt-24">
+          <div class="card chart-appear">
+            <h3 class="card-title">Aylık Satış Trendleri</h3>
+            <p class="card-desc">Merkezi kayıt sisteminden alınan toplam gelir verileri</p>
+            <div style="height:320px;">
+              <canvas id="monthlySalesChart"></canvas>
+            </div>
+          </div>
+          <div class="card chart-appear">
+            <h3 class="card-title">Kategori Bazlı Stok Dağılımı</h3>
+            <p class="card-desc">Parça kayıtlarındaki mevcut stok adedi</p>
+            <div style="height:320px;">
+              <canvas id="stockCategoryChart"></canvas>
+            </div>
+          </div>
+          <div class="card chart-appear">
+            <h3 class="card-title">Gelire Göre Ürün Payı</h3>
+            <p class="card-desc">Son satışlardan elde edilen ürün kırılımı</p>
+            <div style="height:320px;">
+              <canvas id="topProductChart"></canvas>
+            </div>
+          </div>
+          <div class="card chart-appear">
+            <h3 class="card-title">Kategoriye Göre Ürün Sayısı</h3>
+            <p class="card-desc">Ürün API'sindeki kategori bilgisine göre dağılım</p>
+            <div style="height:320px;">
+              <canvas id="categoryShareChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; MIXCODDER | Tüm Hakları Saklıdır</p>
+  </footer>
+
+  {% include 'chatbot.html' %}
+
+  {{ monthly_sales_labels|json_script:"monthly-sales-labels" }}
+  {{ monthly_sales_values|json_script:"monthly-sales-values" }}
+  {{ stock_category_labels|json_script:"stock-category-labels" }}
+  {{ stock_category_values|json_script:"stock-category-values" }}
+  {{ product_revenue_labels|json_script:"product-revenue-labels" }}
+  {{ product_revenue_values|json_script:"product-revenue-values" }}
+  {{ category_distribution_labels|json_script:"category-distribution-labels" }}
+  {{ category_distribution_values|json_script:"category-distribution-values" }}
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const chartCards = document.querySelectorAll('.chart-appear');
+      chartCards.forEach((card, idx) => {
+        card.style.transitionDelay = `${idx * 90}ms`;
+        requestAnimationFrame(() => card.classList.add('chart-appear--show'));
+      });
+
+      // Stagger chart drawing to sync with card entrance
+      const staggerDelay = (step = 80, base = 60) => (ctx) => {
+        const dataIndex = ctx?.dataIndex ?? 0;
+        const datasetIndex = ctx?.datasetIndex ?? 0;
+        return base + datasetIndex * 140 + dataIndex * step;
+      };
+
+      // Only render charts once their canvas is visible for smoother entrance
+      const renderChartOnView = (canvasId, config) => {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+
+        const createChart = () => new Chart(canvas.getContext("2d"), config);
+
+        if ("IntersectionObserver" in window) {
+          const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                createChart();
+                observer.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.4 });
+
+          observer.observe(canvas);
+        } else {
+          createChart();
+        }
+      };
+
+      const monthlyLabels = JSON.parse(document.getElementById("monthly-sales-labels").textContent || "[]");
+      const monthlyValues = JSON.parse(document.getElementById("monthly-sales-values").textContent || "[]");
+      const stockLabels = JSON.parse(document.getElementById("stock-category-labels").textContent || "[]");
+      const stockValues = JSON.parse(document.getElementById("stock-category-values").textContent || "[]");
+      const productLabels = JSON.parse(document.getElementById("product-revenue-labels").textContent || "[]");
+      const productValues = JSON.parse(document.getElementById("product-revenue-values").textContent || "[]");
+      const categoryDistLabels = JSON.parse(document.getElementById("category-distribution-labels").textContent || "[]");
+      const categoryDistValues = JSON.parse(document.getElementById("category-distribution-values").textContent || "[]");
+
+      const palette = {
+        blue: "rgba(59, 130, 246, 1)",
+        blueBg: "rgba(59, 130, 246, 0.2)",
+        orange: "rgba(249, 115, 22, 1)",
+        orangeBg: "rgba(249, 115, 22, 0.15)",
+        green: "rgba(16, 185, 129, 1)",
+        purple: "rgba(139, 92, 246, 1)",
+        slate: "#64748b"
+      };
+
+      Chart.defaults.font.family = "'Poppins', sans-serif";
+      Chart.defaults.font.weight = "500";
+      Chart.defaults.color = palette.slate;
+
+      renderChartOnView("monthlySalesChart", {
+        type: "line",
+        data: {
+          labels: monthlyLabels,
+          datasets: [{
+            label: "Aylık Ciro (₺)",
+            data: monthlyValues,
+            fill: true,
+            backgroundColor: palette.blueBg,
+            borderColor: palette.blue,
+            borderWidth: 2,
+            tension: 0.35,
+            pointBackgroundColor: "#fff",
+            pointBorderColor: palette.blue,
+            pointBorderWidth: 2,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          animation: {
+            duration: 1200,
+            easing: "easeOutQuart",
+            delay: staggerDelay(65)
+          },
+          animations: {
+            tension: { duration: 900, easing: "easeOutQuad", from: 0.15, to: 0.35 },
+            borderWidth: { duration: 700, from: 6, to: 2 }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: "rgba(148, 163, 184, 0.2)" }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      renderChartOnView("stockCategoryChart", {
+        type: "bar",
+        data: {
+          labels: stockLabels,
+          datasets: [{
+            label: "Stok Adedi",
+            data: stockValues,
+            backgroundColor: palette.orangeBg,
+            borderColor: palette.orange,
+            borderWidth: 1.5,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          animation: {
+            duration: 1100,
+            easing: "easeOutBack",
+            delay: staggerDelay(75, 120)
+          },
+          animations: {
+            y: { from: 0 },
+            borderRadius: { duration: 700, from: 0, to: 6 }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: "rgba(148, 163, 184, 0.2)" }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { autoSkip: false, maxRotation: 40, minRotation: 0 }
+            }
+          }
+        }
+      });
+
+      renderChartOnView("topProductChart", {
+        type: "doughnut",
+        data: {
+          labels: productLabels,
+          datasets: [{
+            data: productValues,
+            backgroundColor: [
+              palette.blue,
+              palette.orange,
+              palette.green,
+              palette.purple,
+              "#0ea5e9",
+              "#fcd34d"
+            ],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {
+            duration: 1100,
+            easing: "easeOutBack",
+            delay: staggerDelay(110, 200)
+          },
+          animations: {
+            radius: { duration: 1100, easing: "easeOutBack", from: 0 }
+          },
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { boxWidth: 12, usePointStyle: true }
+            }
+          },
+          cutout: "60%"
+        }
+      });
+
+      renderChartOnView("categoryShareChart", {
+        type: "pie",
+        data: {
+          labels: categoryDistLabels,
+          datasets: [{
+            data: categoryDistValues,
+            backgroundColor: [
+              palette.blue,
+              palette.orange,
+              palette.green,
+              palette.purple,
+              "#22d3ee",
+              "#f97316",
+              "#84cc16"
+            ],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {
+            duration: 1150,
+            easing: "easeOutBack",
+            delay: staggerDelay(120, 220)
+          },
+          animations: {
+            radius: { duration: 1100, easing: "easeOutBack", from: 0 }
+          },
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { boxWidth: 12, usePointStyle: true }
+            }
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

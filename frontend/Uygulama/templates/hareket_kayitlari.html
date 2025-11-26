@@ -1,0 +1,204 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Hareket Kayıtları - MIXCODDER</title>
+  <script src="{% static 'js/script.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="{% static 'favicon.ico' %}" /> 
+  
+  <style>
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+    .data-table th, .data-table td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb; /* Ince bir ayırıcı çizgi */
+    }
+    .data-table thead th {
+      font-weight: 600;
+      color: #374151;
+      background-color: #f9fafb;
+    }
+    .data-table tbody tr:hover {
+      background-color: #f9fafb; /* Satırın üzerine gelince hafif renk değişimi */
+    }
+    .action-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      line-height: 1.2;
+    }
+    .action-eklendi { /* Yeşil renk */
+      background-color: #ecfdf5;
+      color: #10b981;
+    }
+    .action-silindi { /* Kırmızı renk */
+      background-color: #fef2f2;
+      color: #ef4444;
+    }
+    .action-guncellendi { /* Mavi renk */
+      background-color: #eff6ff;
+      color: #3b82f6;
+    }
+     .topbar-right{display:flex;align-items:center;gap:1px}
+    .topbar-right .notif-dropdown{margin-left:15px}
+  </style>
+</head>
+<body>
+  <nav class="sidebar" aria-label="Ana Menü">
+    <div class="sidebar-header">
+      <h2 class="sidebar-logo">Stok Yönetimi</h2>
+      <small class="sidebar-sub">MIXCODDER</small>
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="{% url 'ana_sayfa' %}" class="item">Dashboard</a></li>
+      <li><a href="{% url 'istatistik' %}" class="item">İstatistik</a></li>
+      <li><a href="{% url 'stok_hareketleri' %}" class="item">Stok Hareketi</a></li>
+      <li><a href="{% url 'urunler' %}" class="item">Ürünler</a></li>
+      <li><a href="{% url 'arena' %}" class="item">Arena</a></li>
+
+    </ul>
+  </nav>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark">
+        <img src="{% static 'MIXCODDER.jpg' %}" alt="logo">
+        <span class="brand-dot"></span>
+      </div>
+      <span class="brand-name">MIXCODDER</span>
+    </div>
+
+    <!-- TEK .topbar-right satırı -->
+    <nav class="topbar-right">
+      <a href="{% url 'hakkimizda' %}">Hakkımızda</a>
+      <a href="{% url 'destek' %}">Destek</a>
+
+      <!-- 🔔 Bildirim Zili (Destek'in sağı) -->
+      <div class="notif-dropdown">
+        <button id="notifToggle" class="notif-btn" aria-haspopup="true" aria-expanded="false" aria-controls="notifMenu" title="Bildirimler">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .53-.21 1.04-.59 1.41L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9"
+                  stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="notifBadge" class="notif-badge" hidden>3</span>
+        </button>
+
+        <div id="notifMenu" class="notif-menu hidden" role="menu" aria-hidden="true">
+          <div class="notif-head">
+            <span>Bildirimler</span>
+            <button id="notifRefresh" class="notif-refresh" title="Yenile" aria-label="Yenile">⟳</button>
+          </div>
+          <div id="notifList" class="notif-list" role="list"></div>
+          <div id="notifEmpty" class="notif-empty">Kayıt bulunamadı</div>
+        </div>
+      </div>
+      <!-- /notif -->
+
+      <!-- 👤 Admin Dropdown (zilin sağı) -->
+      <div class="admin-dropdown">
+        <button id="adminToggle" class="admin-btn" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar">A</span>
+          <span class="admin-label">Admin</span>
+        </button>
+        <div id="adminMenu" class="admin-menu hidden" role="menu" aria-hidden="true">
+          <div class="menu-item" role="menuitem">{{ request.session.username }}</div>
+          <div class="menu-item" role="menuitem"><a href="{% url 'giris' %}">Kullanıcı Değiştir</a></div>
+          <div class="menu-item" role="menuitem">
+            <a id="logout" data-logout="true" href="{% url 'cikis' %}">Çıkış Yap</a>
+          </div>
+        </div>
+      </div>
+      <!-- /admin -->
+    </nav>
+  </header>
+
+  <main class="page">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+      <div>
+        <h1>Sistem Hareket Kayıtları</h1>
+        <p style="margin-top: 4px;">Sistem üzerinde gerçekleştirilen tüm kullanıcı ve sistem eylemleri burada listelenir.</p>
+      </div>
+      <div>
+        <a href="{% url 'stok_hareket_kayitlari_export' %}" 
+           style="
+             display: inline-block;
+             padding: 10px 20px;
+             font-size: 0.9rem;
+             font-weight: 600;
+             color: #fff;
+             background-color: #16a34a; /* Yeşil tonu */
+             border: none;
+             border-radius: 6px;
+             text-decoration: none;
+             cursor: pointer;
+             transition: background-color 0.2s;
+           "
+           onmouseover="this.style.backgroundColor='#15803d'"
+           onmouseout="this.style.backgroundColor='#16a34a'">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="vertical-align: -2px; margin-right: 6px;">
+            <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+            <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+          </svg>
+          Excel'e Aktar
+        </a>
+      </div>
+    </div>
+  
+    <div class="card mt-16 p-0"> 
+        <table class="data-table"> 
+            <thead>
+              <tr>
+                <th>Tarih</th>
+                <th>Kullanıcı</th>
+                <th>Eylem</th>
+                <th>Detay</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for log in loglar %}
+                <tr>
+                  <td>{{ log.tarih|date:"d F Y H:i:s" }}</td>
+                  <td>{{ log.kullaniciEmail|default:"Sistem" }}</td>
+                  <td>
+                    {% if "eklendi" in log.eylem|lower %}
+                      <span class="action-badge action-eklendi">{{ log.eylem }}</span>
+                    {% elif "silindi" in log.eylem|lower %}
+                      <span class="action-badge action-silindi">{{ log.eylem }}</span>
+                    {% elif "güncellendi" in log.eylem|lower %}
+                      <span class="action-badge action-guncellendi">{{ log.eylem }}</span>
+                    {% else %}
+                      {{ log.eylem|default:"-" }}
+                    {% endif %}
+                  </td>
+                  <td>{{ log.detay|default:"-" }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" style="text-align:center; padding:20px;">
+                    Görüntülenecek bir hareket kaydı bulunamadı.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</main>
+
+  <footer>
+    <p>&copy; MIXCODDER | Tüm Hakları Saklıdır</p>
+  </footer>
+
+{% include 'chatbot.html' %}
+
+
+</body>
+</html>

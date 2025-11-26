@@ -1,0 +1,158 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ürünler - MIXCODDER</title>
+  <script src="{% static 'js/script.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="{% static 'favicon.ico' %}" /> 
+  <style>
+    .pagination{display:flex;gap:8px;align-items:center;justify-content:center;margin:18px 0 32px}
+    .pagination a, .pagination span{
+      padding:8px 12px;border:1px solid #e5e7eb;border-radius:10px;text-decoration:none;color:#111827;background:#fff
+    }
+    .pagination .active{background:#2b3b55;color:#fff;border-color:#2b3b55}
+    .pagination .disabled{opacity:.5;pointer-events:none}
+    .search-bar form{display:flex;gap:8px;flex-wrap:wrap; align-items: center;} /* Değişti: align-items eklendi */
+    .search-bar input{flex:1;min-width:240px}
+
+     .topbar-right{display:flex;align-items:center;gap:1px}
+    .topbar-right .notif-dropdown{margin-left:15px}
+  </style>
+</head>
+<body>
+  <nav class="sidebar" aria-label="Ana Menü">
+    <div class="sidebar-header">
+      <h2 class="sidebar-logo">Stok Yönetimi</h2>
+      <small class="sidebar-sub">MIXCODDER</small>
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="{% url 'ana_sayfa' %}" class="item">Dashboard</a></li>
+      <li><a href="{% url 'istatistik' %}" class="item">İstatistik</a></li>
+      <li><a href="{% url 'stok_hareketleri' %}" class="item">Stok Hareketi</a></li>
+      <li><a href="{% url 'urunler' %}" class="item active">Ürünler</a></li>
+      <li><a href="{% url 'arena' %}" class="item">Arena</a></li>
+    </ul>
+  </nav>
+
+ <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark">
+        <img src="{% static 'MIXCODDER.jpg' %}" alt="logo">
+        <span class="brand-dot"></span>
+      </div>
+      <span class="brand-name">MIXCODDER</span>
+    </div>
+    <nav class="topbar-right">
+      <a href="{% url 'hakkimizda' %}">Hakkımızda</a>
+      <a href="{% url 'destek' %}">Destek</a>
+      <div class="notif-dropdown">
+        <button id="notifToggle" class="notif-btn" aria-haspopup="true" aria-expanded="false" aria-controls="notifMenu" title="Bildirimler"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .53-.21 1.04-.59 1.41L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="notifBadge" class="notif-badge" hidden>3</span></button>
+        <div id="notifMenu" class="notif-menu hidden" role="menu" aria-hidden="true"><div class="notif-head"><span>Bildirimler</span><button id="notifRefresh" class="notif-refresh" title="Yenile" aria-label="Yenile">⟳</button></div><div id="notifList" class="notif-list" role="list"></div><div id="notifEmpty" class="notif-empty">Kayıt bulunamadı</div></div>
+      </div>
+      <div class="admin-dropdown">
+        <button id="adminToggle" class="admin-btn" aria-haspopup="true" aria-expanded="false"><span class="avatar">A</span><span class="admin-label">Admin</span></button>
+        <div id="adminMenu" class="admin-menu hidden" role="menu" aria-hidden="true"><div class="menu-item" role="menuitem">{{ request.session.username }}</div><div class="menu-item" role="menuitem"><a href="{% url 'giris' %}">Kullanıcı Değiştir</a></div><div class="menu-item" role="menuitem"><a id="logout" data-logout="true" href="{% url 'cikis' %}">Çıkış Yap</a></div></div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Ürünler</h1>
+    <p>Ürün listesi ve yönetimi bu sayfada yer alır. Toplam: {{ total_count }}</p>
+
+    <div class="card p-16 search-bar">
+      <form method="get" action="{% url 'urunler' %}">
+        <input type="hidden" name="page_size" value="{{ page_size|default:12 }}">
+        <input type="text" name="q" value="{{ q }}" placeholder="Ürün adı / marka / barkod ara">
+        <button type="submit" class="btn-filter">Ara</button>
+        <a href="{% url 'urunler' %}" class="btn-filter">Temizle</a>
+        
+        <a href="{% url 'urun_ekle' %}" 
+           class="btn-filter" 
+           style="background-color:#27ae60; color:white; margin-left:auto; text-decoration:none;">
+          + Yeni Ürün Ekle
+        </a>
+      </form>
+    </div>
+    <div class="product-grid mt-16">
+      {% for parca in parcalar %}
+        <div class="product-card">
+          <div class="product-header">
+            <div class="product-name">{{ parca.ad }}</div>
+            <div class="barcode">Barkod: {{ parca.barkodNo|default:"Belirtilmemiş" }}</div>
+          </div>
+
+          <div class="product-details">
+            <div class="product-info">
+              <span class="label">Marka:</span> <span class="value">{{ parca.marka }}</span>
+            </div>
+            <div class="product-info">
+              <span class="label">Kategori:</span> <span class="value">{{ parca.kategori }}</span>
+            </div>
+            <div class="product-info">
+              <span class="label">Raf Kodu:</span> <span class="value">{{ parca.rafKodu|default:"-" }}</span>
+            </div>
+            <div class="product-info">
+              <span class="label">OEM Kodu:</span> <span class="value">{{ parca.oemKodu|default:"-" }}</span>
+            </div>
+            <div class="product-info">
+              <span class="label">Uyumlu Modeller:</span> <span class="value">{{ parca.modelUyumlulugu|default:"-" }}</span>
+            </div>
+          </div>
+
+          <div class="product-footer">
+            <div class="product-info stock-level">
+              <span class="label">Stok:</span> <span class="value">{{ parca.stokAdedi }} Adet</span>
+            </div>
+            <div class="product-info price">
+              <span class="label">Fiyat:</span> <span class="value">{{ parca.fiyat }} ₺</span>
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="card" style="grid-column:1 / -1; text-align:center; padding:2rem;">
+          <p>Aranan kriterlere uygun ürün bulunamadı.</p>
+        </div>
+      {% endfor %}
+    </div>
+
+ {% if page_obj %}
+  {% url 'urunler' as baseurl %}
+  <nav class="pagination" aria-label="Sayfalama">
+
+    {% if page_obj.has_previous %}
+      <a href="{{ baseurl }}?page={{ page_obj.previous_page_number }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if page_size %}&amp;page_size={{ page_size }}{% endif %}">Önceki</a>
+    {% else %}
+      <span class="disabled">Önceki</span>
+    {% endif %}
+
+    {% for p in pages %}
+      {% if p.current %}
+        <span class="active">{{ p.num }}</span>
+      {% else %}
+        <a href="{{ baseurl }}?page={{ p.num }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if page_size %}&amp;page_size={{ page_size }}{% endif %}">{{ p.num }}</a>
+      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+      <a href="{{ baseurl }}?page={{ page_obj.next_page_number }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if page_size %}&amp;page_size={{ page_size }}{% endif %}">Sonraki</a>
+    {% else %}
+      <span class="disabled">Sonraki</span>
+    {% endif %}
+
+  </nav>
+{% endif %}
+
+  </main>
+
+  <footer>
+    <p>&copy; MIXCODDER | Tüm Hakları Saklıdır</p>
+  </footer>
+
+{% include 'chatbot.html' %}
+</body>
+</html>

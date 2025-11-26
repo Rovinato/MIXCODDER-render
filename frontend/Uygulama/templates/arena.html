@@ -1,0 +1,274 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arena - MIXCODDER</title>
+  <script src="{% static 'js/script.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="{% static 'favicon.ico' %}" /> 
+  <style>
+  .sales-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+  .form-group {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .form-group label {
+    font-weight: 600;
+    color: #34495e;
+    flex-basis: 150px;
+    flex-shrink: 0;
+  }
+  .sales-form select,
+  .sales-form input[type="number"],
+  .sales-form input[type="text"] { /* Eklendi */
+    flex-grow: 1;
+    height: 42px;
+    padding: 0 12px;
+    font-size: 1rem;
+    background-color: #fff;
+    border: 1px solid #dcdfe6;
+    border-radius: 8px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .sales-form select:focus,
+  .sales-form input[type="number"]:focus,
+  .sales-form input[type="text"]:focus { /* Eklendi */
+    outline: none;
+    border-color: #6a7780;
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+  }
+  .sales-form .btn-filter {
+    margin-top: 1rem;
+    align-self: flex-start;
+    /* Satış butonunu daha belirgin yapalım */
+    background-color: #27ae60;
+    color: white;
+  }
+  .sales-form .btn-filter:hover {
+    background-color: #229954;
+  }
+  
+  /* YENİ: Kilitli buton stili */
+  .sales-form .btn-filter:disabled {
+    background-color: #bdc3c7;
+    cursor: not-allowed;
+  }
+  
+  .topbar-right{display:flex;align-items:center;gap:1px}
+  .topbar-right .notif-dropdown{margin-left:15px}
+  
+  /* Django mesajlarını göstermek için stil (varsa) */
+  /* (Bunu ana style.css'e de koyabilirsin) */
+  .django-messages {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0;
+  }
+  .django-messages li {
+    padding: 1rem;
+    border-radius: 8px;
+    font-weight: 500;
+    margin-bottom: 1rem;
+  }
+  .django-messages li.success {
+    background: #ecfdf5; color: #10b981; border: 1px solid #bbf7d0;
+  }
+  .django-messages li.error {
+    background: #fef2f2; color: #ef4444; border: 1px solid #fecaca;
+  }
+
+</style>
+</head>
+<body>
+  <nav class="sidebar" aria-label="Ana Menü">
+    <div class="sidebar-header">
+      <h2 class="sidebar-logo">Stok Yönetimi</h2>
+      <small class="sidebar-sub">MIXCODDER</small>
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="{% url 'ana_sayfa' %}" class="item">Dashboard</a></li>
+      <li><a href="{% url 'istatistik' %}" class="item">İstatistik</a></li>
+      <li><a href="{% url 'stok_hareketleri' %}" class="item">Stok Hareketi</a></li>
+      <li><a href="{% url 'urunler' %}" class="item">Ürünler</a></li>
+      <li><a href="{% url 'arena' %}" class="item active">Arena</a></li>
+    </ul>
+  </nav>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark">
+        <img src="{% static 'MIXCODDER.jpg' %}" alt="logo">
+        <span class="brand-dot"></span>
+      </div>
+      <span class="brand-name">MIXCODDER</span>
+    </div>
+    <nav class="topbar-right">
+      <a href="{% url 'hakkimizda' %}">Hakkımızda</a>
+      <a href="{% url 'destek' %}">Destek</a>
+      <div class="notif-dropdown">
+        <button id="notifToggle" class="notif-btn" aria-haspopup="true" aria-expanded="false" aria-controls="notifMenu" title="Bildirimler">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .53-.21 1.04-.59 1.41L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9"
+                  stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="notifBadge" class="notif-badge" hidden>3</span>
+        </button>
+        <div id="notifMenu" class="notif-menu hidden" role="menu" aria-hidden="true">
+          <div class="notif-head">
+            <span>Bildirimler</span>
+            <button id="notifRefresh" class="notif-refresh" title="Yenile" aria-label="Yenile">⟳</button>
+          </div>
+          <div id="notifList" class="notif-list" role="list"></div>
+          <div id="notifEmpty" class="notif-empty">Kayıt bulunamadı</div>
+        </div>
+      </div>
+      <div class="admin-dropdown">
+        <button id="adminToggle" class="admin-btn" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar">A</span>
+          <span class="admin-label">Admin</span>
+        </button>
+        <div id="adminMenu" class="admin-menu hidden" role="menu" aria-hidden="true">
+          <div class="menu-item" role="menuitem">{{ request.session.username }}</div>
+          <div class="menu-item" role="menuitem"><a href="{% url 'giris' %}">Kullanıcı Değiştir</a></div>
+          <div class="menu-item" role="menuitem">
+            <a id="logout" data-logout="true" href="{% url 'cikis' %}">Çıkış Yap</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+  
+  <main class="page">
+    <h1>Arena</h1>
+    <p>Yeni bir satış kaydı oluşturun. Stoklar bu işlem sonrası anında güncellenecektir.</p>
+
+    {% if messages %}
+    <ul class="django-messages">
+        {% for message in messages %}
+            <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    <div class="card mt-16 p-16">
+      <form method="post" action="{% url 'arena' %}" class="sales-form">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="musteri-select">Müşteri Seçin:</label>
+          <select name="musteri" id="musteri-select" required>
+            <option value=""> Müşteri </option>
+            {% for musteri in musteriler %}
+              <option value="{{ musteri.musteriId }}">{{ musteri.ad }} {{ musteri.soyad }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label for="parca-select">Ürün (Parça) Seçin:</label>
+          <select name="parca" id="parca-select" required>
+            <option value=""> Parça </option>
+            {% for parca in parcalar %}
+              <option value="{{ parca.parcaId }}" data-stok="{{ parca.stokAdedi|default:0 }}">
+                {{ parca.ad }} (Stok: {{ parca.stokAdedi|default:0 }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="adet-input">Satış Adedi:</label>
+          <input type="number" name="adet" id="adet-input" min="1" required placeholder="Örn: 1">
+          
+          <span id="stok-hata-mesaji" style="color: #e74c3c; font-weight: 500; flex-basis: 100%; margin-left: 166px;"></span>
+        </div>
+        
+        <div class="form-group">
+          <label for="odeme-input">Ödeme Tipi:</label>
+          <input type="text" name="odeme_tipi" id="odeme-input" placeholder="Örn: Nakit / Kredi Kartı" value="Nakit">
+        </div>
+        
+        <div class="form-group">
+          <label for="iskonto-input">İskonto Oranı (%):</label>
+          <input type="number" name="iskonto" id="iskonto-input" min="0" max="100" step="0.01" placeholder="Örn: 0 veya 10.5" value="0">
+        </div>
+
+        <button type="submit" class="btn-filter" id="satis-kaydet-btn" disabled>Satışı Kaydet</button>
+      </form>
+    </div>
+
+    </main>
+
+  <footer>
+    <p>&copy; MIXCODDER | Tüm Hakları Saklıdır</p>
+  </footer>
+
+{% include 'chatbot.html' %}
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // 1. Gerekli form elemanlarını seç
+    const musteriSelect = document.getElementById('musteri-select');
+    const parcaSelect = document.getElementById('parca-select');
+    const adetInput = document.getElementById('adet-input');
+    const satisButton = document.getElementById('satis-kaydet-btn');
+    const hataMesaji = document.getElementById('stok-hata-mesaji');
+
+    // 2. Butonun durumunu güncelleyecek ana fonksiyon
+    function checkFormValidity() {
+      // Seçili parçanın option elementini al
+      const selectedOption = parcaSelect.options[parcaSelect.selectedIndex];
+      
+      let stok = 0;
+      // Parça seçiliyse ve 'data-stok' bilgisi varsa al
+      if (selectedOption && selectedOption.dataset.stok) {
+        stok = parseInt(selectedOption.dataset.stok, 10);
+      }
+      
+      const adet = parseInt(adetInput.value, 10) || 0;
+      const musteriSecili = musteriSelect.value !== "";
+      const parcaSecili = parcaSelect.value !== "";
+
+      // Hata mesajını temizle
+      hataMesaji.textContent = '';
+      
+      // 3. Kuralları uygula
+      if (!musteriSecili || !parcaSecili) {
+        satisButton.disabled = true; // Müşteri veya parça seçili değilse buton kapalı
+      } else if (stok <= 0) {
+        satisButton.disabled = true; // **SENİN İSTEDİĞİN KONTROL**
+        hataMesaji.textContent = 'Bu ürün stokta yok. Satış yapılamaz.';
+      } else if (adet > stok) {
+        satisButton.disabled = true;
+        hataMesaji.textContent = `Stok yetersiz! (Maksimum: ${stok} adet)`;
+      } else if (adet <= 0) {
+        satisButton.disabled = true;
+        // Adet alanı 'required' ve 'min=1' olduğu için bu mesajı
+        // tarayıcı zaten gösterecek, ama biz yine de butonu kapalı tutarız.
+        // İsteğe bağlı: hataMesaji.textContent = 'Lütfen en az 1 adet girin.';
+      } else {
+        // Tüm kontrollerden geçtiyse butonu aç
+        satisButton.disabled = false;
+        hataMesaji.textContent = '';
+      }
+    }
+
+    // 4. Müşteri, Parça veya Adet değiştiğinde fonksiyonu çalıştır
+    musteriSelect.addEventListener('change', checkFormValidity);
+    parcaSelect.addEventListener('change', checkFormValidity);
+    adetInput.addEventListener('input', checkFormValidity);
+
+    // Sayfa ilk yüklendiğinde de bir kontrol yap (eğer form dolu gelirse diye)
+    checkFormValidity();
+  });
+</script>
+</body>
+</html>

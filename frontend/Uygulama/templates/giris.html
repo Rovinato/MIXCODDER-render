@@ -1,0 +1,113 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Giriş Yap</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+  <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+  <link rel="icon" href="{% static 'favicon.ico' %}" /> 
+  <style>
+    :root{
+      --bg:#f3f4f6;
+      --card:#ffffff;
+      --line:#e5e7eb;
+      --text:#111827;
+      --muted:#6b7280;
+      --primary:#2b3b55;
+    }
+    *{box-sizing:border-box; margin:0; padding:0; font-family:'Poppins',sans-serif}
+    body{
+      height:100vh; display:flex; align-items:center; justify-content:center;
+      background:var(--bg); color:var(--text); user-select:none; overflow-y:hidden;
+    }
+    .screen-1{
+      width:100%; max-width:420px; background:var(--card);
+      border:1px solid var(--line); border-radius:24px; padding:28px 26px 26px;
+      box-shadow:0 8px 30px rgba(17,24,39,.06); display:flex; flex-direction:column; gap:22px;
+    }
+    .logo-wrap{ margin-top:-6px; display:flex; align-items:center; justify-content:center; }
+    .logo-circle{
+      width:96px; height:96px; border-radius:50%; background:#f8fafc; border:1px solid var(--line);
+      display:grid; place-items:center; box-shadow:0 6px 18px rgba(17,24,39,.06) inset;
+    }
+    .logo-img{ width:64px; height:64px; object-fit:contain; border-radius:6px; }
+
+    .login-form{ display:flex; flex-direction:column; gap:14px }
+    .input-container{
+      background:var(--card); border:1px solid var(--line); border-radius:14px;
+      padding:12px 14px; display:flex; flex-direction:column; gap:8px;
+    }
+    .input-container label{ font-size:.9rem; color:var(--muted); font-weight:500; }
+    .sec-2{ display:flex; align-items:center; gap:10px }
+    .sec-2 ion-icon{ color:var(--muted) }
+    .sec-2 input{ border:none; outline:none; flex:1; font-size:1rem; color:var(--text); background:transparent; }
+    ::placeholder{ color:#9ca3af }
+
+    .login{
+      margin-top:6px; padding:14px 18px; border:none; border-radius:999px;
+      background:var(--primary); color:#fff; font-weight:600; cursor:pointer;
+      transition:filter .2s, transform .02s;
+    }
+    .login:hover{ filter:brightness(1.08) }
+    .login:active{ transform:scale(.99) }
+
+    .messages{ text-align:center; color:#e11d48; font-weight:500; font-size:.92rem; margin:-2px 0 4px; }
+
+    .support{
+      display:block; width:100%; text-align:center;
+      margin-top:8px; padding:12px 16px; border-radius:999px;
+      background:#ffffff; color:var(--primary); text-decoration:none; font-weight:600;
+      border:1px solid var(--line); transition:background .2s, border-color .2s;
+    }
+    .support:hover{ background:#f9fafb; border-color:#cbd5e1; }
+  </style>
+</head>
+<body>
+
+  <div class="screen-1">
+    <div class="logo-wrap">
+      <div class="logo-circle">
+        <img class="logo-img" src="{% static 'MIXCODDER BACKGROUND.png' %}" alt="MIXCODDER Logo">
+      </div>
+    </div>
+
+    <form method="post" action="{% url 'giris' %}" class="login-form">
+      {% csrf_token %}
+
+      <div class="input-container username">
+        <label for="username">Kullanıcı Adı</label>
+        <div class="sec-2">
+          <ion-icon name="person-outline"></ion-icon>
+          <input type="text" name="username" id="username" placeholder="Kullanıcı adınızı girin" required autofocus>
+        </div>
+      </div>
+
+      <div class="input-container password">
+        <label for="password">Şifre</label>
+        <div class="sec-2">
+          <ion-icon name="lock-closed-outline"></ion-icon>
+          <input type="password" name="password" id="password" placeholder="••••••••" required>
+        </div>
+      </div>
+
+      {% if messages %}
+        <div class="messages">
+          {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+        </div>
+      {% endif %}
+
+      <button type="submit" class="login">Giriş Yap</button>
+      <a class="support" href="{% url 'destek2' %}">Destek</a>
+    </form>
+  </div>
+
+
+
+</body>
+</html>

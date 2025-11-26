@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Geliştirici Kurulum Rehberi</title>
+  <style>
+    :root { color-scheme: light dark; }
+    html, body { margin:0; padding:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; line-height: 1.55; }
+    main { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+    h1, h2, h3 { line-height: 1.25; }
+    h1 { font-size: 1.9rem; margin: 0 0 1rem; }
+    h2 { font-size: 1.35rem; margin: 2rem 0 0.75rem; }
+    h3 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    pre { background: rgba(127,127,127,.08); padding: 12px 14px; border-radius: 8px; overflow:auto; }
+    ul { padding-left: 1.2rem; }
+    li { margin: .35rem 0; }
+    .kicker { color: #888; font-size: .95rem; margin-bottom: .35rem; }
+    .muted { color:#777; font-size:.95rem; }
+    .box { border: 1px solid rgba(127,127,127,.25); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+    @media print { main { margin: 0; } a { text-decoration: none; color: inherit; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="kicker">MIXCODDER</div>
+    <h1>Geliştirici Kurulum Rehberi</h1>
+
+    <p>Bu doküman, repoyu ilk kez çeken ekip arkadaşlarının backend ve frontend’i sorunsuz biçimde ayağa kaldırması, veritabanını oluşturması ve örnek veriyi yüklemesi için gereken adımları içerir.</p>
+
+    <h2>Önkoşullar</h2>
+    <ul>
+      <li><strong>.NET SDK</strong> (9 veya 10) kurulu</li>
+      <li><strong>Python 3.10+</strong> kurulu</li>
+      <li><strong>Git</strong></li>
+      <li><strong>Django</strong> kurulu</li>
+      <li><strong>Django Channels</strong> kurulu</li>
+    </ul>
+
+    <h2>Backend (ASP.NET Core + EF Core)</h2>
+    <ul>
+      <li><strong>Dizin</strong>: <code>backend/MixcodderAPI/</code></li>
+      <li><strong>Bağlantı dizesi</strong>: <code>appsettings.json</code> → <code>ConnectionStrings:DefaultConnection = Data Source=MixcodderAPI.db</code></li>
+    </ul>
+
+    <h3>Adımlar</h3>
+    <pre><code class="language-powershell"># 1) Gerekirse EF aracı (opsiyonel)
+dotnet tool install --global dotnet-ef
+
+# 2) Migration’ları veritabanına uygula
+cd backend/MixcodderAPI
+dotnet ef database update
+
+# 3) Uygulamayı başlat (Development’ta seed çalışır)
+dotnet run
+# Swagger: http://localhost:5103/swagger
+</code></pre>
+
+    <p><strong>Notlar:</strong></p>
+    <ul>
+      <li>Seed işlemi sadece Development ortamında çalışır ve örnek kayıtları ekler.</li>
+      <li>Üretimde SQLite yerine SQL Server/PostgreSQL önerilir. Sağlayıcıyı <code>Program.cs</code> içinde <code>UseSqlServer</code>/<code>UseNpgsql</code> olarak değiştirin; bağlantı dizesini <code>appsettings.Production.json</code> veya ortam değişkeninden verin.</li>
+    </ul>
+
+    <h2>Frontend (Django + Channels)</h2>
+    <ul>
+      <li><strong>Dizin</strong>: <code>frontend/</code></li>
+    </ul>
+
+    <h3>Adımlar</h3>
+    <pre><code class="language-powershell"># 1) Sanal ortam ve bağımlılıklar
+cd frontend
+python -m venv Sanal
+.\Sanal\Scripts\activate
+pip install -r requirements.txt
+
+# 2) Django migration’larını uygula
+.\Sanal\Scripts\python.exe manage.py migrate
+
+# (Opsiyonel) 3) Örnek veri/hesap yükle (fixture veya süper kullanıcı)
+# .\Sanal\Scripts\python.exe manage.py loaddata fixtures\seed.json
+# .\Sanal\Scripts\python.exe manage.py createsuperuser
+
+# 4) Geliştirme sunucusunu çalıştır
+.\Sanal\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+</code></pre>
+
+    <p><strong>Notlar:</strong></p>
+    <ul>
+      <li>Geliştirmede <code>CHANNEL_LAYERS</code> InMemory olarak ayarlı; Redis gerektirmez.</li>
+      <li>Üretimde Redis channel layer kullanımı önerilir (<code>channels_redis</code>).</li>
+    </ul>
+
+    <h2>Sık Karşılaşılan Sorular</h2>
+    <ul>
+      <li><strong>DB dosyasını commit etmeli miyiz?</strong><br />Hayır. Şema değişiklikleri EF Migrations (backend) ve Django migrations (frontend) ile paylaşılır. DB dosyası <code>.gitignore</code>’dadır.</li>
+      <li><strong>Seed ne zaman çalışır?</strong><br />Sadece Development ortamında. Üretimde seed ayrı script/ops ile yönetilmelidir.</li>
+      <li><strong>CORS hataları olursa?</strong><br />Backend’te <code>Program.cs</code> içindeki CORS politikasını <code>WithOrigins(["http://127.0.0.1:8000","http://localhost:8000"])</code> ile sınırlandırın.</li>
+    </ul>
+
+    <h2>Hızlı Özet</h2>
+    <ul>
+      <li><strong>Backend</strong>: <code>dotnet ef database update</code> → <code>dotnet run</code></li>
+      <li><strong>Frontend</strong>: venv + <code>pip install -r requirements.txt</code> → <code>manage.py migrate</code> → <code>runserver</code></li>
+    </ul>
+
+    <p class="muted">Bu sayfayı PDF’e dönüştürmek için: Tarayıcıda Aç → Yazdır (Ctrl/Cmd+P) → Hedef: PDF olarak kaydet → Kaydet.</p>
+  </main>
+</body>
+</html>
